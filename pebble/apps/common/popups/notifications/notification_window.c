@@ -57,7 +57,9 @@
 #include <pebble/services/timeline/timeline_actions.h>
 #include <pebble/services/timeline/timeline_resources.h>
 #include <pebble/services/vibes/vibe_client.h>
+#include <pebble/services/vibes/vibe_intensity.h>
 #include <pebble/services/vibes/vibe_score.h>
+#include <pebble/services/vibes/vibe_score_rtttl.h>
 #include <pebble/shell/system_theme.h>
 #include <pebble/ui/action_button.h>
 #include <pebble/ui/app_window_stack.h>
@@ -1804,7 +1806,15 @@ static void prv_do_notification_vibe(NotificationWindowData *data, Uuid *id) {
   bool did_vibrate = false;
   Uint32List *vibeDurations =
       attribute_get_uint32_list(&item->attr_list, AttributeIdVibrationPattern);
-  if (vibeDurations && vibeDurations->num_values > 0) {
+  const char *tune = attribute_get_string(&item->attr_list, AttributeIdVibrationRtttl, "");
+  VibeScore *tune_score =
+      vibe_score_create_from_rtttl(tune, get_strength_for_intensity(vibe_intensity_get()));
+  if (tune_score) {
+    PBL_LOG_DBG("Notification vibe: custom tune");
+    vibe_score_do_vibe(tune_score);
+    vibe_score_destroy(tune_score);
+    did_vibrate = true;
+  } else if (vibeDurations && vibeDurations->num_values > 0) {
     VibePattern patt;
 
     PBL_LOG_DBG("Notification vibe: custom pattern, %" PRIu16 " segments",

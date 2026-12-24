@@ -192,6 +192,10 @@ typedef enum {
   AttributeIdImageAspectRatio = 52,
   /** (uint8) WeatherPinKind of a weather pin. */
   AttributeIdWeatherPinKind = 53,
+  /**
+   * (string) Custom vibration as an RTTTL tune, played instead of @ref AttributeIdVibrationPattern.
+   */
+  AttributeIdVibrationRtttl = 54,
   /** Number of attribute ids. */
   NumAttributeIds,
 } AttributeId;

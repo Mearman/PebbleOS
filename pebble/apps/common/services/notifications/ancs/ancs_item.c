@@ -293,6 +293,15 @@ static void prv_populate_attributes(
       *buffer += list_size;
       attr_idx++;
     }
+    const Attribute *tune = attribute_find(&notif_prefs->attr_list, AttributeIdVibrationRtttl);
+    if (tune) {
+      const size_t tune_size = strlen(tune->cstring) + 1;
+      item->attr_list.attributes[attr_idx] = *tune;
+      item->attr_list.attributes[attr_idx].cstring = (char *)*buffer;
+      memcpy(*buffer, tune->cstring, tune_size);
+      *buffer += tune_size;
+      attr_idx++;
+    }
   }
 }
 
@@ -398,6 +407,10 @@ TimelineItem *ancs_item_create_and_populate(const struct pbl_bt_ancs_attr *const
     if (vibe) {
       required_space_for_strings += Uint32ListSize(vibe->uint32_list->num_values);
     }
+    const Attribute *tune = attribute_find(&notif_prefs->attr_list, AttributeIdVibrationRtttl);
+    if (tune) {
+      required_space_for_strings += strlen(tune->cstring) + 1;
+    }
   }
 
   int num_pebble_actions = 0;
@@ -456,6 +469,9 @@ TimelineItem *ancs_item_create_and_populate(const struct pbl_bt_ancs_attr *const
 #endif
 
   if (notif_prefs && attribute_find(&notif_prefs->attr_list, AttributeIdVibrationPattern)) {
+    num_attr++;
+  }
+  if (notif_prefs && attribute_find(&notif_prefs->attr_list, AttributeIdVibrationRtttl)) {
     num_attr++;
   }
 
