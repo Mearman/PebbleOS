@@ -37,17 +37,4 @@ typedef enum VibeClient {
  */
 VibeScore *vibe_client_get_score(VibeClient client);
 
-/**
- * @brief Load a given score as a client would play it.
- *
- * @ref VibeScoreId_Custom is built from the custom tune, and stands for the client's default
- * score while there is no valid tune, so that it never silences an alert.
- *
- * @param client Client the score is for.
- * @param id Score.
- * @return Score to be freed with vibe_score_destroy(), or NULL for @ref VibeScoreId_Disabled
- *         or if the score cannot be loaded.
- */
-VibeScore *vibe_client_create_score(VibeClient client, VibeScoreId id);
-
 /** @} */

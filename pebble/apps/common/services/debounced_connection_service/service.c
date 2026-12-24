@@ -14,6 +14,7 @@
 #include <pebble/services/notifications/do_not_disturb.h>
 #include <pebble/services/vibes/vibe_client.h>
 #include <pebble/services/vibes/vibe_score.h>
+#include <pebble/services/vibes/vibe_score_info.h>
 #endif
 
 #include <pbl/logging/logging.h>

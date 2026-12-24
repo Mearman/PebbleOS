@@ -4,6 +4,7 @@
 #include <pbl/kernel/compiler.h>
 
 #include <pebble/services/vibes/vibe_client.h>
+#include <pebble/services/vibes/vibe_score_info.h>
 
 PBL_WEAK VibeScore *vibe_client_get_score(VibeClient client) {
   return nullptr;
