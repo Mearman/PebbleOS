@@ -13,8 +13,6 @@
 #include <pebble/services/notifications/alerts_preferences_private.h>
 #include <pebble/services/notifications/do_not_disturb.h>
 #include <pebble/services/vibes/vibe_client.h>
-#include <pebble/services/vibes/vibe_score.h>
-#include <pebble/services/vibes/vibe_score_info.h>
 #endif
 
 #include <pbl/logging/logging.h>
@@ -50,6 +48,12 @@ static void prv_put_debounced_connection_event(DebounceConnection conn_id) {
   pbl_wire_publish(&debounced_connection_chan, comm_session_event_pack(event));
 }
 
+#ifdef CONFIG_SERVICE_NOTIFICATIONS
+static bool prv_should_buzz_disconnect(uintptr_t conn_id) {
+  return !s_debounced_state_is_connected[conn_id] && alerts_should_vibrate_for_type(AlertOther);
+}
+#endif
+
 static void prv_handle_disconnection_debounced(struct pbl_work *work) {
   struct pbl_wallclock_work *timer = PBL_CONTAINER_OF(work, struct pbl_wallclock_work, work);
   DebounceConnection conn_id = (DebounceConnection)(timer - s_debounce_timers);
@@ -60,13 +64,7 @@ static void prv_handle_disconnection_debounced(struct pbl_work *work) {
   prv_put_debounced_connection_event(conn_id);
 #ifdef CONFIG_SERVICE_NOTIFICATIONS
   if (alerts_should_vibrate_for_type(AlertOther)) {
-    VibeScore *score = vibe_client_create_score(
-        VibeClient_OnDisconnect,
-        alerts_preferences_get_vibe_score_for_client(VibeClient_OnDisconnect));
-    if (score) {
-      vibe_score_do_vibe(score);
-      vibe_score_destroy(score);
-    }
+    vibe_client_play_deferred(VibeClient_OnDisconnect, prv_should_buzz_disconnect, conn_id);
   }
 #endif
 }

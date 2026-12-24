@@ -43,8 +43,6 @@
 #include <pebble/services/notifications/alerts_preferences_private.h>
 #include <pebble/services/notifications/do_not_disturb.h>
 #include <pebble/services/vibes/vibe_client.h>
-#include <pebble/services/vibes/vibe_score.h>
-#include <pebble/services/vibes/vibe_score_info.h>
 #endif
 
 #include <errno.h>
@@ -555,20 +553,21 @@ static void prv_handle_set_time_msg(time_t new_time) {
 PBL_PP_ENDPOINT_DEFINE(PBL_PP_ENDPOINT_CLOCK, clock_protocol_msg_callback);
 #endif
 
+#ifdef CONFIG_SERVICE_NOTIFICATIONS
+static bool prv_should_chime(uintptr_t context) {
+  const time_t seconds_into_hour = pbl_tz_utc_to_local(pbl_realtime()) % PBL_SEC_PER_HOUR;
+  return alerts_should_vibrate_for_type(AlertOther) &&
+         (seconds_into_hour < HOURLY_CHIME_GRACE_PERIOD_SECONDS);
+}
+#endif
+
 //! Runs once a minute. DST transitions and the top of the hour both land on minute boundaries.
 PBL_T_STATIC void prv_watch_dst(struct pbl_work *work) {
   const bool is_dst = pbl_tz_is_dst(pbl_realtime());
 
 #ifdef CONFIG_SERVICE_NOTIFICATIONS
-  const time_t seconds_into_hour = pbl_tz_utc_to_local(pbl_realtime()) % PBL_SEC_PER_HOUR;
-  if (s_hourly_chime_armed && alerts_should_vibrate_for_type(AlertOther) &&
-      (seconds_into_hour < HOURLY_CHIME_GRACE_PERIOD_SECONDS)) {
-    VibeScore *score = vibe_client_create_score(
-        VibeClient_Hourly, alerts_preferences_get_vibe_score_for_client(VibeClient_Hourly));
-    if (score) {
-      vibe_score_do_vibe(score);
-      vibe_score_destroy(score);
-    }
+  if (s_hourly_chime_armed && prv_should_chime(0)) {
+    vibe_client_play_deferred(VibeClient_Hourly, prv_should_chime, 0);
   }
 #endif
 

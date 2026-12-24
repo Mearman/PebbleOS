@@ -13,3 +13,7 @@ PBL_WEAK VibeScore *vibe_client_get_score(VibeClient client) {
 PBL_WEAK VibeScore *vibe_client_create_score(VibeClient client, VibeScoreId id) {
   return nullptr;
 }
+
+PBL_WEAK void vibe_client_play_deferred(VibeClient client, VibeShouldPlay should_play,
+                                        uintptr_t context) {
+}

@@ -2,6 +2,8 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/kernel/fatal.h>
+#include <pbl/kernel/malloc.h>
+#include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
 #include <pbl/rtttl/rtttl.h>
 
@@ -74,4 +76,43 @@ VibeScore *vibe_client_get_score(VibeClient client) {
   const VibeScoreId id = prv_get_resource_for_client(client);
   PBL_LOG_DBG("Vibe score: client=%d, score=%d", client, id);
   return vibe_client_create_score(client, id);
+}
+
+typedef struct {
+  VibeClient client;
+  VibeShouldPlay should_play;
+  uintptr_t context;
+  VibeScore *score;
+} DeferredPlay;
+
+static void prv_deferred_free(DeferredPlay *play) {
+  vibe_score_destroy(play->score);
+  pbl_free(play);
+}
+
+static void prv_play_cb(void *data) {
+  DeferredPlay *play = data;
+  if (play->should_play(play->context)) {
+    vibe_score_do_vibe(play->score);
+  }
+  prv_deferred_free(play);
+}
+
+static void prv_load_cb(void *data) {
+  DeferredPlay *play = data;
+  play->score = vibe_client_get_score(play->client);
+  if (!play->score || !pbl_sys_work_call_high(prv_play_cb, play)) {
+    prv_deferred_free(play);
+  }
+}
+
+void vibe_client_play_deferred(VibeClient client, VibeShouldPlay should_play, uintptr_t context) {
+  DeferredPlay *play = pbl_malloc(sizeof(*play));
+  if (!play) {
+    return;
+  }
+  *play = (DeferredPlay){.client = client, .should_play = should_play, .context = context};
+  if (!pbl_sys_work_try_call(prv_load_cb, play)) {
+    pbl_free(play);
+  }
 }

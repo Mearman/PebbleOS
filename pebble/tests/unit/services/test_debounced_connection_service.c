@@ -8,6 +8,8 @@
 #include <fake_work.h>
 #include <pbl_test.h>
 #include <pebble/services/debounced_connection_service.h>
+#include <pebble/services/notifications/alerts.h>
+#include <pebble/services/vibes/vibe_client.h>
 #include <pebble/syscalls.h>
 
 #define DISCONNECT_HIDE_DURATION_SECS 25
@@ -32,6 +34,18 @@ void pbl_wire_publish(struct pbl_wire_channel *subscribers, void *data) {
   }
   s_event_count++;
   s_cached_event = comm_session_event_unpack(data);
+}
+
+static VibeShouldPlay s_should_play;
+static uintptr_t s_should_play_context;
+
+bool alerts_should_vibrate_for_type(AlertType type) {
+  return true;
+}
+
+void vibe_client_play_deferred(VibeClient client, VibeShouldPlay should_play, uintptr_t context) {
+  s_should_play = should_play;
+  s_should_play_context = context;
 }
 
 // Helper functions
@@ -196,4 +210,14 @@ PBL_TEST(debounced_connection_service, reconnected_quickly) {
 
   // No event put
   pbl_test_assert_eq(s_event_count, 0);
+}
+
+PBL_TEST(debounced_connection_service, reconnecting_before_playback_drops_the_alert) {
+  init(true /* connected */);
+  prv_send_connection_event(false);
+  fake_wallclock_work_advance(1, DISCONNECT_HIDE_DURATION_SECS);
+  pbl_test_assert(s_should_play(s_should_play_context));
+
+  prv_send_connection_event(true);
+  pbl_test_assert(!s_should_play(s_should_play_context));
 }

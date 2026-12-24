@@ -37,4 +37,20 @@ typedef enum VibeClient {
  */
 VibeScore *vibe_client_get_score(VibeClient client);
 
+/** @brief Whether a deferred alert is still wanted when it is about to play. */
+typedef bool (*VibeShouldPlay)(uintptr_t context);
+
+/**
+ * @brief Load the alert's score on the system work queue and play it on the high priority one.
+ *
+ * For callers on a stack too small to load a score: reading the custom tune from the settings
+ * file is deep. Playback stays at high priority so that another pattern cannot be queued in the
+ * middle of it. The alert is dropped if it cannot be queued.
+ *
+ * @param client Kind of alert.
+ * @param should_play Called just before playback, on the high priority queue.
+ * @param context Argument of @p should_play.
+ */
+void vibe_client_play_deferred(VibeClient client, VibeShouldPlay should_play, uintptr_t context);
+
 /** @} */

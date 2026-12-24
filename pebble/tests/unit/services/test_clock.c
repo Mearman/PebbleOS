@@ -15,8 +15,7 @@
 #include <pebble/services/notifications/alerts.h>
 #include <pebble/services/notifications/notifications.h>
 #include <pebble/services/timezone_database.h>
-#include <pebble/services/vibes/vibe_score.h>
-#include <pebble/services/vibes/vibe_score_info.h>
+#include <pebble/services/vibes/vibe_client.h>
 #include <pebble/services/wakeup.h>
 #include <pebble/shell/prefs.h>
 #include <resource/resource_ids.auto.h>
@@ -91,15 +90,10 @@ bool alerts_should_vibrate_for_type(AlertType type) {
   return s_should_vibrate;
 }
 
-VibeScore *vibe_client_create_score(VibeClient client, VibeScoreId id) {
-  s_vibe_create_count++;
-  return nullptr;
-}
-
-void vibe_score_do_vibe(VibeScore *score) {
-}
-
-void vibe_score_destroy(VibeScore *score) {
+void vibe_client_play_deferred(VibeClient client, VibeShouldPlay should_play, uintptr_t context) {
+  if (should_play(context)) {
+    s_vibe_create_count++;
+  }
 }
 
 static void prv_clock_reset(int32_t gmtoff) {
