@@ -2,6 +2,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/logging/logging.h>
+#include <pbl/rtttl/vibe.h>
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
 
@@ -81,4 +82,46 @@ void vibes_enqueue_custom_pattern_with_amplitudes(VibePatternWithAmplitudes patt
   }
 
   sys_vibe_pattern_trigger_start();
+}
+
+bool vibes_play_rtttl(const char *tune) {
+  struct pbl_rtttl_info info;
+  struct pbl_rtttl parser;
+  struct pbl_rtttl_note note;
+  struct pbl_rtttl_vibe_step step;
+
+  if (pbl_rtttl_scan(tune, &info) != 0) {
+    PBL_LOG_ERR("tried to play an invalid RTTTL tune");
+    return false;
+  }
+
+  // Checked first: steps over the limit would be dropped without a word
+  unsigned int num_steps = 0;
+  pbl_rtttl_init(&parser, tune);
+  while (pbl_rtttl_next(&parser, &note) > 0) {
+    pbl_rtttl_vibe_step(&info, &note, &step);
+    num_steps += (step.gap_ms > 0) ? 2 : 1;
+  }
+  if (num_steps > CONFIG_SERVICE_VIBE_PATTERN_MAX_STEPS) {
+    PBL_LOG_ERR("RTTTL tune too long to vibrate: %u steps", num_steps);
+    return false;
+  }
+
+  bool queued_any = false;
+  pbl_rtttl_init(&parser, tune);
+  while (pbl_rtttl_next(&parser, &note) > 0) {
+    pbl_rtttl_vibe_step(&info, &note, &step);
+    if (!sys_vibe_pattern_enqueue_step_scaled(step.duration_ms, step.strength) ||
+        (step.gap_ms > 0 && !sys_vibe_pattern_enqueue_step_scaled(step.gap_ms, 0))) {
+      // Nothing queued means another pattern is playing, which is left alone
+      if (queued_any) {
+        sys_vibe_pattern_clear();
+      }
+      return false;
+    }
+    queued_any = true;
+  }
+
+  sys_vibe_pattern_trigger_start();
+  return true;
 }

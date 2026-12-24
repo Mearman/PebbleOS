@@ -44,6 +44,12 @@ typedef void (*SpeakerFinishedCallback)(SpeakerFinishReason reason, void *ctx);
 //! @return true if playback started successfully
 bool speaker_play_notes(const SpeakerNote *notes, uint32_t num_notes, uint8_t volume);
 
+//! Play the melody of an RTTTL tune, such as "beep:d=8,o=5,b=120:c,e,g", as square waves.
+//! @param tune Tune of at most 512 characters.
+//! @param volume Playback volume (0-100)
+//! @return False if the tune is invalid or playback could not start.
+bool speaker_play_rtttl(const char *tune, uint8_t volume);
+
 //! Play N monophonic tracks in parallel, mixed (polyphony).
 //! @param tracks Array of track descriptors (notes + optional sample).
 //! @param num_tracks Number of tracks. Must be >= 1 and <= SPEAKER_MAX_TRACKS.

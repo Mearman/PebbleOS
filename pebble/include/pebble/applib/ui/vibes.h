@@ -112,5 +112,12 @@ void vibes_enqueue_custom_pattern(VibePattern pattern);
 //! @see VibePatternWithAmplitudes
 void vibes_enqueue_custom_pattern_with_amplitudes(VibePatternWithAmplitudes pattern);
 
+//! Makes the watch vibrate the rhythm of an RTTTL tune, such as
+//! "beep:d=8,o=5,b=120:c,e,g". The pitch of a note sets its strength within the range of the
+//! tune, scaled by the system vibration intensity preference.
+//! @param tune Tune of at most 512 characters, of at most 128 notes.
+//! @return False if the tune is invalid or too long, or a vibration is already playing.
+bool vibes_play_rtttl(const char *tune);
+
 //!   @} // end addtogroup Vibes
 //! @} // end addtogroup UI

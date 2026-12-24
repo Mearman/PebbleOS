@@ -2,9 +2,13 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/logging/logging.h>
+#include <pbl/rtttl/rtttl.h>
+#include <pbl/util/math.h>
 
+#include <pebble/applib/applib_malloc.h>
 #include <pebble/applib/ui/speaker.h>
 #include <pebble/process_state/app_state/app_state.h>
+#include <pebble/services/speaker/limits.h>
 #include <pebble/services/speaker/speaker_service.h>
 #include <pebble/syscalls.h>
 
@@ -25,6 +29,45 @@ bool speaker_play_tone(uint16_t frequency_hz, uint32_t duration_ms, uint8_t volu
 
   return sys_speaker_play_tone(frequency_hz, (uint16_t)duration_ms, (uint8_t)waveform,
                                0 /* use global volume */, 0 /* SpeakerPriorityApp */, volume);
+}
+
+// Rest that keeps a repeated note from sounding as one long note
+#define RTTTL_REPEAT_GAP_MS 10
+
+bool speaker_play_rtttl(const char *tune, uint8_t volume) {
+  struct pbl_rtttl_info info;
+  struct pbl_rtttl parser;
+  struct pbl_rtttl_note note;
+
+  if (pbl_rtttl_scan(tune, &info) != 0) {
+    PBL_LOG_ERR("tried to play an invalid RTTTL tune");
+    return false;
+  }
+
+  // Room for a rest before every note
+  SpeakerNote *notes = applib_malloc(info.num_notes * 2U * sizeof(SpeakerNote));
+  if (!notes) {
+    return false;
+  }
+
+  uint32_t count = 0;
+  pbl_rtttl_init(&parser, tune);
+  while (pbl_rtttl_next(&parser, &note) > 0) {
+    if (note.midi_note != 0 && count > 0 && notes[count - 1].midi_note == note.midi_note) {
+      const uint16_t gap = PBL_MIN(notes[count - 1].duration_ms / 8, RTTTL_REPEAT_GAP_MS);
+      notes[count - 1].duration_ms -= gap;
+      notes[count++] = (SpeakerNote){.duration_ms = gap};
+    }
+    notes[count++] = (SpeakerNote){
+      .midi_note = note.midi_note,
+      .waveform = SpeakerWaveformSquare,
+      .duration_ms = note.duration_ms,
+    };
+  }
+
+  const bool playing = count <= SPEAKER_MAX_NOTES && speaker_play_notes(notes, count, volume);
+  applib_free(notes);
+  return playing;
 }
 
 bool speaker_stream_open(SpeakerPcmFormat format, uint8_t volume) {
