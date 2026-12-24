@@ -539,6 +539,14 @@ pebble_unit_test(test_vibe_score
     pebble/apps/common/services/vibes/vibe_score.c
 )
 
+pebble_unit_test(test_vibe_score_rtttl
+  SOURCES
+    lib/rtttl/rtttl.c
+    lib/rtttl/vibe.c
+    pebble/apps/common/services/vibes/vibe_score.c
+    pebble/apps/common/services/vibes/vibe_score_rtttl.c
+)
+
 pebble_unit_test(test_vibe_score_info
   SOURCES
     pebble/apps/common/services/vibes/vibe_score_info.c

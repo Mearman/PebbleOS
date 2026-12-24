@@ -59,9 +59,9 @@ static void prv_handle_disconnection_debounced(struct pbl_work *work) {
   prv_put_debounced_connection_event(conn_id);
 #ifdef CONFIG_SERVICE_NOTIFICATIONS
   if (alerts_should_vibrate_for_type(AlertOther)) {
-    uint32_t vibe_id = vibe_score_info_get_resource_id(
+    VibeScore *score = vibe_client_create_score(
+        VibeClient_OnDisconnect,
         alerts_preferences_get_vibe_score_for_client(VibeClient_OnDisconnect));
-    VibeScore *score = vibe_score_create_with_resource_system(0, vibe_id);
     if (score) {
       vibe_score_do_vibe(score);
       vibe_score_destroy(score);

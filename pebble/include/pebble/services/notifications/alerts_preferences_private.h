@@ -249,6 +249,17 @@ void alerts_preferences_set_vibe_intensity(VibeIntensity intensity);
 VibeScoreId alerts_preferences_get_vibe_score_for_client(VibeClient client);
 
 /**
+ * @brief Get the custom vibration tune the phone set, in RTTTL.
+ *
+ * Read from flash on each call. The tune is not validated.
+ *
+ * @param[out] tune Buffer, NUL-terminated on success.
+ * @param size Size of @p tune.
+ * @return False if none is set or it does not fit.
+ */
+bool alerts_preferences_get_vibe_rtttl(char *tune, size_t size);
+
+/**
  * @brief Set the vibration pattern used for a vibe client.
  *
  * @param client Vibe client.

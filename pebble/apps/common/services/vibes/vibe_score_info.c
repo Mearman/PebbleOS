@@ -115,5 +115,6 @@ unsigned int vibe_score_info_get_ids_for_client(VibeClient client, VibeScoreId *
 bool vibe_score_info_is_valid(VibeScoreId id) {
   const VibeScoreInfo *info = prv_vibe_score_find_info(id);
   return (id != VibeScoreId_Invalid) && info &&
-         ((id == VibeScoreId_Disabled) || (info->resource_id != RESOURCE_ID_INVALID));
+         ((id == VibeScoreId_Disabled) || (id == VibeScoreId_Custom) ||
+          (info->resource_id != RESOURCE_ID_INVALID));
 }

@@ -154,6 +154,7 @@ static const char *s_syncable_notif_prefs[] = {
   "vibeScoreAlarms",
   "vibeScoreHourly",
   "vibeScoreOnDisconnect",
+  "vibeRtttl",
   "dndManuallyEnabled",
   "dndSmartEnabled",
   "dndWeekdaySchedule",

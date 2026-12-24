@@ -19,3 +19,5 @@ VIBE_DEF(17, Heartbeat, pbl_i18n_noop("Heartbeat"), AlertType_All, RESOURCE_ID_V
 VIBE_DEF(18, DoubleTap, pbl_i18n_noop("Double Tap"), AlertType_All, RESOURCE_ID_VIBE_SCORE_DOUBLE_TAP)
 VIBE_DEF(19, Wave, pbl_i18n_noop("Wave"), AlertType_All, RESOURCE_ID_VIBE_SCORE_WAVE)
 VIBE_DEF(20, Imperial, "Imperial", AlertType_All, RESOURCE_ID_VIBE_SCORE_IMPERIAL)
+// Built at play time from the tune the phone set, so it has no resource
+VIBE_DEF(21, Custom, pbl_i18n_noop("Custom"), AlertType_All, RESOURCE_ID_INVALID)

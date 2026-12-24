@@ -562,9 +562,8 @@ PBL_T_STATIC void prv_watch_dst(struct pbl_work *work) {
   const time_t seconds_into_hour = pbl_tz_utc_to_local(pbl_realtime()) % PBL_SEC_PER_HOUR;
   if (s_hourly_chime_armed && alerts_should_vibrate_for_type(AlertOther) &&
       (seconds_into_hour < HOURLY_CHIME_GRACE_PERIOD_SECONDS)) {
-    uint32_t vibe_id = vibe_score_info_get_resource_id(
-        alerts_preferences_get_vibe_score_for_client(VibeClient_Hourly));
-    VibeScore *score = vibe_score_create_with_resource_system(0, vibe_id);
+    VibeScore *score = vibe_client_create_score(
+        VibeClient_Hourly, alerts_preferences_get_vibe_score_for_client(VibeClient_Hourly));
     if (score) {
       vibe_score_do_vibe(score);
       vibe_score_destroy(score);

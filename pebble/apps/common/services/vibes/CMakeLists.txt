@@ -6,6 +6,7 @@ set(sources
   vibe_intensity.c
   vibe_score.c
   vibe_score_info.c
+  vibe_score_rtttl.c
 )
 pbl_library()
 pbl_library_sources(${sources})

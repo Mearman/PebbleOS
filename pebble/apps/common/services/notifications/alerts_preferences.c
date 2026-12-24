@@ -24,7 +24,7 @@
 PBL_LOG_MODULE_DECLARE(service_notifications, CONFIG_SERVICE_NOTIFICATIONS_LOG_LEVEL);
 
 #define FILE_NAME "/notifpref"
-#define FILE_LEN  (1024)
+#define FILE_LEN  (2048)
 
 static PBL_MUTEX_DEFINE(s_mutex);
 
@@ -81,6 +81,7 @@ static VibeScoreId s_vibe_score_alarms = DEFAULT_VIBE_SCORE_ALARMS;
 static VibeScoreId s_vibe_score_hourly = DEFAULT_VIBE_SCORE_HOURLY;
 
 #define PREF_KEY_VIBE_SCORE_ON_DISCONNECT ("vibeScoreOnDisconnect")
+#define PREF_KEY_VIBE_RTTTL               ("vibeRtttl")
 static VibeScoreId s_vibe_score_on_disconnect = DEFAULT_VIBE_SCORE_ON_DISCONNECT;
 
 #define PREF_KEY_DND_MANUALLY_ENABLED "dndManuallyEnabled"
@@ -730,6 +731,29 @@ VibeScoreId alerts_preferences_get_vibe_score_for_client(VibeClient client) {
     default:
       pbl_panic();
   }
+}
+
+bool alerts_preferences_get_vibe_rtttl(char *tune, size_t size) {
+  bool found = false;
+  pbl_mutex_lock(&s_mutex, PBL_FOREVER);
+  struct pbl_settings_file file = {};
+  if (pbl_settings_open(&file, FILE_NAME, FILE_LEN) == 0) {
+    size_t key_len = strlen(PREF_KEY_VIBE_RTTTL);
+    int len = pbl_settings_get_len(&file, PREF_KEY_VIBE_RTTTL, key_len);
+    if (len <= 0) {
+      // Phone writes may include the NUL terminator in the key
+      key_len++;
+      len = pbl_settings_get_len(&file, PREF_KEY_VIBE_RTTTL, key_len);
+    }
+    if (len > 0 && (size_t)len < size &&
+        pbl_settings_get(&file, PREF_KEY_VIBE_RTTTL, key_len, tune, len) == 0) {
+      tune[len] = '\0';
+      found = true;
+    }
+    pbl_settings_close(&file);
+  }
+  pbl_mutex_unlock(&s_mutex);
+  return found;
 }
 
 void alerts_preferences_set_vibe_score_for_client(VibeClient client, VibeScoreId id) {

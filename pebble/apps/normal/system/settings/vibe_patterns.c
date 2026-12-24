@@ -12,6 +12,7 @@
 #include <pbl/i18n/i18n.h>
 #include <pbl/kernel/fatal.h>
 #include <pbl/logging/logging.h>
+#include <pbl/rtttl/rtttl.h>
 #include <pbl/util/string.h>
 
 #include <pebble/applib/app_malloc.h>
@@ -215,12 +216,9 @@ typedef struct VibeScoreMenuData {
   const char **names;
 } VibeScoreMenuData;
 
-static void prv_preview_score(VibeScoreId id) {
+static void prv_preview_score(VibeClient client, VibeScoreId id) {
   vibes_cancel();
-  if (id == VibeScoreId_Disabled) {
-    return;
-  }
-  VibeScore *score = vibe_score_create_with_resource(vibe_score_info_get_resource_id(id));
+  VibeScore *score = vibe_client_create_score(client, id);
   if (!score) {
     return;
   }
@@ -232,7 +230,7 @@ static void prv_score_menu_selection_will_change(OptionMenu *option_menu, uint16
                                                  uint16_t old_row, void *context) {
   VibeScoreMenuData *data = settings_option_menu_get_context(context);
   if (new_row != old_row) {
-    prv_preview_score(data->ids[new_row]);
+    prv_preview_score(data->client, data->ids[new_row]);
   }
 }
 
@@ -241,7 +239,7 @@ static void prv_score_menu_select(OptionMenu *option_menu, int selection, void *
   data->committed = true;
   alerts_preferences_set_vibe_score_for_client(data->client, data->ids[selection]);
   settings_menu_mark_dirty(SettingsMenuItemVibrations);
-  prv_preview_score(data->ids[selection]);
+  prv_preview_score(data->client, data->ids[selection]);
   app_window_stack_remove(&option_menu->window, true /* animated */);
 }
 
@@ -256,8 +254,29 @@ static void prv_score_menu_unload(OptionMenu *option_menu, void *context) {
   app_free(data);
 }
 
+// Custom is only offered once the phone has set a tune
+static unsigned int prv_remove_unset_custom(VibeScoreId *ids, unsigned int num_scores,
+                                            VibeScoreId current) {
+  char *tune = app_malloc_check(PBL_RTTTL_MAX_LENGTH + 1);
+  struct pbl_rtttl_info info;
+  const bool usable = alerts_preferences_get_vibe_rtttl(tune, PBL_RTTTL_MAX_LENGTH + 1) &&
+                      pbl_rtttl_scan(tune, &info) == 0;
+  app_free(tune);
+  if (usable || current == VibeScoreId_Custom) {
+    return num_scores;
+  }
+
+  unsigned int kept = 0;
+  for (unsigned int i = 0; i < num_scores; i++) {
+    if (ids[i] != VibeScoreId_Custom) {
+      ids[kept++] = ids[i];
+    }
+  }
+  return kept;
+}
+
 static void prv_score_menu_push(VibeClient client, const char *title) {
-  const unsigned int num_scores = vibe_score_info_get_ids_for_client(client, nullptr, 0);
+  unsigned int num_scores = vibe_score_info_get_ids_for_client(client, nullptr, 0);
   if (num_scores == 0) {
     return;
   }
@@ -269,6 +288,7 @@ static void prv_score_menu_push(VibeClient client, const char *title) {
   vibe_score_info_get_ids_for_client(client, data->ids, num_scores);
 
   const VibeScoreId current = alerts_preferences_get_vibe_score_for_client(client);
+  num_scores = prv_remove_unset_custom(data->ids, num_scores, current);
   int choice = 0;
   for (unsigned int i = 0; i < num_scores; i++) {
     data->names[i] = vibe_score_info_get_name(data->ids[i]);
