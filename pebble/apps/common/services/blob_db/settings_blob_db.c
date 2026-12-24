@@ -9,6 +9,7 @@
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
 #include <pbl/pp/session.h>
+#include <pbl/rtttl/rtttl.h>
 #include <pbl/settings/settings.h>
 #include <pbl/util/list.h>
 #include <pbl/util/size.h>
@@ -25,7 +26,8 @@ PBL_LOG_MODULE_DECLARE(service_blob_db, CONFIG_SERVICE_BLOB_DB_LOG_LEVEL);
 
 //! Notification preferences file name and size
 #define NOTIF_PREFS_FILE_NAME "/notifpref"
-#define NOTIF_PREFS_FILE_LEN  (2048)
+#define NOTIF_PREFS_FILE_LEN  (4096)
+#define VIBE_RTTTL_KEY        "vibeRtttl"
 
 //! Thread applying a phone-originated INSERT, whose changes are not synced back. Changes made
 //! meanwhile by other threads still are.
@@ -154,7 +156,7 @@ static const char *s_syncable_notif_prefs[] = {
   "vibeScoreAlarms",
   "vibeScoreHourly",
   "vibeScoreOnDisconnect",
-  "vibeRtttl",
+  VIBE_RTTTL_KEY,
   "dndManuallyEnabled",
   "dndSmartEnabled",
   "dndWeekdaySchedule",
@@ -375,6 +377,16 @@ void settings_blob_db_init(void) {
               (unsigned int)s_num_syncable_settings);
 }
 
+// A value too long to be a tune is refused rather than replacing a working one
+static bool prv_is_storable(const uint8_t *key, int key_len, const uint8_t *val, int val_len) {
+  if (key_len != (int)strlen(VIBE_RTTTL_KEY) || memcmp(key, VIBE_RTTTL_KEY, key_len) != 0) {
+    return true;
+  }
+  // A value longer than the longest tune can only be that tune with its terminator
+  return val_len <= PBL_RTTTL_MAX_LENGTH ||
+         (val_len == PBL_RTTTL_MAX_LENGTH + 1 && val[PBL_RTTTL_MAX_LENGTH] == '\0');
+}
+
 int settings_blob_db_insert(const uint8_t *key, int key_len, const uint8_t *val, int val_len) {
   if (!s_initialized) {
     return -EIO;
@@ -389,6 +401,9 @@ int settings_blob_db_insert(const uint8_t *key, int key_len, const uint8_t *val,
     file_name = NOTIF_PREFS_FILE_NAME;
     file_len = NOTIF_PREFS_FILE_LEN;
     key_len = prv_canonical_notif_key_len(key, key_len);
+    if (!prv_is_storable(key, key_len, val, val_len)) {
+      return -EINVAL;
+    }
   } else if (prv_canonical_shell_key(&key, &key_len)) {
     file_name = SHELL_PREFS_FILE_NAME;
     file_len = SHELL_PREFS_FILE_LEN;
@@ -807,6 +822,9 @@ int settings_blob_db_insert_with_timestamp(const uint8_t *key, int key_len, cons
     file_name = NOTIF_PREFS_FILE_NAME;
     file_len = NOTIF_PREFS_FILE_LEN;
     key_len = prv_canonical_notif_key_len(key, key_len);
+    if (!prv_is_storable(key, key_len, val, val_len)) {
+      return -EINVAL;
+    }
   } else if (prv_canonical_shell_key(&key, &key_len)) {
     file_name = SHELL_PREFS_FILE_NAME;
     file_len = SHELL_PREFS_FILE_LEN;

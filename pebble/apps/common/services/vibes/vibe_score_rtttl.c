@@ -28,12 +28,15 @@ VibeScore *vibe_score_create_from_rtttl(const char *tune, uint8_t strength_perce
   }
 
   unsigned int num_steps = 0;
+  uint32_t total_ms = 0;
   pbl_rtttl_init(&parser, tune);
   while (pbl_rtttl_next(&parser, &note) > 0) {
     pbl_rtttl_vibe_step(&info, &note, &step);
     num_steps += (step.gap_ms > 0) ? 2 : 1;
+    total_ms += note.duration_ms;
   }
-  if (num_steps > CONFIG_SERVICE_VIBE_PATTERN_MAX_STEPS) {
+  if (num_steps > CONFIG_SERVICE_VIBE_PATTERN_MAX_STEPS ||
+      total_ms > VIBE_SCORE_RTTTL_MAX_DURATION_MS) {
     return nullptr;
   }
 

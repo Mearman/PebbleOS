@@ -24,7 +24,7 @@
 PBL_LOG_MODULE_DECLARE(service_notifications, CONFIG_SERVICE_NOTIFICATIONS_LOG_LEVEL);
 
 #define FILE_NAME "/notifpref"
-#define FILE_LEN  (2048)
+#define FILE_LEN  (4096)
 
 static PBL_MUTEX_DEFINE(s_mutex);
 
@@ -745,10 +745,15 @@ bool alerts_preferences_get_vibe_rtttl(char *tune, size_t size) {
       key_len++;
       len = pbl_settings_get_len(&file, PREF_KEY_VIBE_RTTTL, key_len);
     }
-    if (len > 0 && (size_t)len < size &&
+    if (len > 0 && (size_t)len <= size &&
         pbl_settings_get(&file, PREF_KEY_VIBE_RTTTL, key_len, tune, len) == 0) {
-      tune[len] = '\0';
-      found = true;
+      // A value that fills the buffer must carry its own terminator
+      if ((size_t)len < size) {
+        tune[len] = '\0';
+        found = true;
+      } else {
+        found = (tune[len - 1] == '\0');
+      }
     }
     pbl_settings_close(&file);
   }

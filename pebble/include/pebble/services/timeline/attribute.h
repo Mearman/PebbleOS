@@ -194,6 +194,7 @@ typedef enum {
   AttributeIdWeatherPinKind = 53,
   /**
    * (string) Custom vibration as an RTTTL tune, played instead of @ref AttributeIdVibrationPattern.
+   * A tune lasting more than 60 s or needing more steps than a pattern holds is ignored.
    */
   AttributeIdVibrationRtttl = 54,
   /** Number of attribute ids. */

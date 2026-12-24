@@ -22,7 +22,7 @@
 #include <pebble/shell/prefs_private.h>
 
 #define NOTIF_PREFS_FILE_NAME "/notifpref"
-#define NOTIF_PREFS_FILE_LEN  (2048)
+#define NOTIF_PREFS_FILE_LEN  (4096)
 
 FAKE_VOID_FUNC(prefs_private_lock);
 FAKE_VOID_FUNC(prefs_private_unlock);
@@ -503,4 +503,15 @@ PBL_TEST(settings_blob_db, open_failure) {
   pbl_test_assert_eq(alerts_preferences_unlock_fake.call_count,
                      alerts_preferences_lock_fake.call_count);
   pbl_test_assert_eq(prefs_private_handle_blob_db_event_fake.call_count, 0);
+}
+
+PBL_TEST(settings_blob_db, oversized_vibe_tune_is_refused) {
+  uint8_t tune[514];
+  memset(tune, 'c', sizeof(tune));
+  pbl_test_assert_eq(settings_blob_db_insert(KEY("vibeRtttl"), tune, sizeof(tune)), -EINVAL);
+  pbl_test_assert_eq(settings_blob_db_insert(KEY("vibeRtttl"), tune, sizeof(tune) - 1), -EINVAL);
+  pbl_test_assert_eq(
+      settings_blob_db_insert_with_timestamp(KEY("vibeRtttl"), tune, sizeof(tune) - 1, 1), -EINVAL);
+  tune[512] = '\0';
+  pbl_test_assert_eq(settings_blob_db_insert(KEY("vibeRtttl"), tune, sizeof(tune) - 1), 0);
 }

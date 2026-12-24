@@ -72,7 +72,8 @@ PBL_TEST(vibe_score_rtttl, rejects_invalid_and_over_long) {
   pbl_test_assert(vibe_score_create_from_rtttl("x::z", 100) == nullptr);
 
   // 129 sounding notes need 258 steps
-  char tune[3 + 129 * 2 + 1] = "x::";
+  // Notes short enough to stay within the duration limit
+  char tune[32 + 129 * 2] = "x:d=32,b=900:";
   for (int i = 0; i < 129; i++) {
     strcat(tune, "c,");
   }
@@ -81,4 +82,12 @@ PBL_TEST(vibe_score_rtttl, rejects_invalid_and_over_long) {
   VibeScore *score = vibe_score_create_from_rtttl(tune, 100);
   pbl_test_assert(score != nullptr);
   vibe_score_destroy(score);
+}
+
+PBL_TEST(vibe_score_rtttl, rejects_a_tune_longer_than_the_duration_limit) {
+  // Six whole notes of 10 s, then a seventh
+  VibeScore *score = vibe_score_create_from_rtttl("x:d=1,b=24:c,c,c,c,c,c", 100);
+  pbl_test_assert(score != nullptr);
+  vibe_score_destroy(score);
+  pbl_test_assert(vibe_score_create_from_rtttl("x:d=1,b=24:c,c,c,c,c,c,c", 100) == nullptr);
 }

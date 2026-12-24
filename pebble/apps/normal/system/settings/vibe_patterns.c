@@ -20,10 +20,12 @@
 #include <pebble/services/notifications/alerts_preferences.h>
 #include <pebble/services/notifications/alerts_preferences_private.h>
 #include <pebble/services/speaker/speaker_service.h>
+#include <pebble/services/vibe_pattern.h>
 #include <pebble/services/vibes/vibe_client.h>
 #include <pebble/services/vibes/vibe_intensity.h>
 #include <pebble/services/vibes/vibe_score.h>
 #include <pebble/services/vibes/vibe_score_info.h>
+#include <pebble/services/vibes/vibe_score_rtttl.h>
 #include <pebble/ui/ui.h>
 
 typedef enum VibeSettingsRow {
@@ -258,9 +260,12 @@ static void prv_score_menu_unload(OptionMenu *option_menu, void *context) {
 static unsigned int prv_remove_unset_custom(VibeScoreId *ids, unsigned int num_scores,
                                             VibeScoreId current) {
   char *tune = app_malloc_check(PBL_RTTTL_MAX_LENGTH + 1);
-  struct pbl_rtttl_info info;
-  const bool usable = alerts_preferences_get_vibe_rtttl(tune, PBL_RTTTL_MAX_LENGTH + 1) &&
-                      pbl_rtttl_scan(tune, &info) == 0;
+  VibeScore *score = nullptr;
+  if (alerts_preferences_get_vibe_rtttl(tune, PBL_RTTTL_MAX_LENGTH + 1)) {
+    score = vibe_score_create_from_rtttl(tune, VIBE_STRENGTH_MAX);
+  }
+  const bool usable = (score != nullptr);
+  vibe_score_destroy(score);
   app_free(tune);
   if (usable || current == VibeScoreId_Custom) {
     return num_scores;

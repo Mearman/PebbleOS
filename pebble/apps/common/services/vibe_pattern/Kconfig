@@ -10,6 +10,7 @@ if SERVICE_VIBE_PATTERN
 
 config SERVICE_VIBE_PATTERN_MAX_STEPS
     int "Maximum queued vibe pattern steps"
+    range 1 256
     default 256
     help
       Number of steps that can be queued before a pattern is started. Each

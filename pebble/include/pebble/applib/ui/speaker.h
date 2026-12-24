@@ -45,7 +45,8 @@ typedef void (*SpeakerFinishedCallback)(SpeakerFinishReason reason, void *ctx);
 bool speaker_play_notes(const SpeakerNote *notes, uint32_t num_notes, uint8_t volume);
 
 //! Play the melody of an RTTTL tune, such as "beep:d=8,o=5,b=120:c,e,g", as square waves.
-//! @param tune Tune of at most 512 characters.
+//! @param tune Tune of at most 512 characters. Up to 128 notes always fit; more may not, as a
+//! short rest is added between repeated notes.
 //! @param volume Playback volume (0-100)
 //! @return False if the tune is invalid or playback could not start.
 bool speaker_play_rtttl(const char *tune, uint8_t volume);

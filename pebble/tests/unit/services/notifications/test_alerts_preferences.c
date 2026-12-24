@@ -15,7 +15,7 @@
 #include <pebble/shell/prefs_private.h>
 
 #define NOTIF_PREFS_FILE_NAME         "/notifpref"
-#define NOTIF_PREFS_FILE_LEN          2048
+#define NOTIF_PREFS_FILE_LEN          4096
 #define PREF_KEY_NOTIF_TEXT_SIZE      "notifTextSize"
 #define PREF_KEY_TEXT_STYLE           "textStyle"
 #define PREF_KEY_NOTIF_WINDOW_TIMEOUT "notifWindowTimeout"
@@ -219,4 +219,22 @@ PBL_TEST(alerts_preferences, synced_dnd_state_notifies_scheduler) {
   pbl_test_assert(alerts_preferences_dnd_is_manually_enabled());
   pbl_test_assert_eq(s_dnd_updates, 1);
   pbl_test_assert_str_eq(s_published_key, "dndManuallyEnabled");
+}
+
+PBL_TEST(alerts_preferences, vibe_rtttl_reads_either_key_form) {
+  char tune[513];
+  pbl_test_assert(!alerts_preferences_get_vibe_rtttl(tune, sizeof(tune)));
+
+  prv_set(NOTIF_PREFS_FILE_NAME, NOTIF_PREFS_FILE_LEN, "vibeRtttl", strlen("vibeRtttl"), "x::c",
+          strlen("x::c"));
+  pbl_test_assert(alerts_preferences_get_vibe_rtttl(tune, sizeof(tune)));
+  pbl_test_assert_str_eq(tune, "x::c");
+}
+
+PBL_TEST(alerts_preferences, vibe_rtttl_reads_a_terminated_key) {
+  char tune[513];
+  prv_set(NOTIF_PREFS_FILE_NAME, NOTIF_PREFS_FILE_LEN, "vibeRtttl", sizeof("vibeRtttl"), "x::c",
+          sizeof("x::c"));
+  pbl_test_assert(alerts_preferences_get_vibe_rtttl(tune, sizeof(tune)));
+  pbl_test_assert_str_eq(tune, "x::c");
 }
