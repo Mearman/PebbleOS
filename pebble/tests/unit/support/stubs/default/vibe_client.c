@@ -9,3 +9,7 @@
 PBL_WEAK VibeScore *vibe_client_get_score(VibeClient client) {
   return nullptr;
 }
+
+PBL_WEAK VibeScore *vibe_client_create_score(VibeClient client, VibeScoreId id) {
+  return nullptr;
+}
