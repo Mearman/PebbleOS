@@ -159,6 +159,8 @@ struct PBL_PACKED pbl_pp_capabilities {
        * format has a 64-bit variant, and expects them from the other side if both set it.
        */
       bool time64_support : 1;
+      /** Vibration tunes in RTTTL are understood, as attribute and as synced setting. */
+      bool rtttl_vibe_support : 1;
     };
     /** All capability bits. */
     uint64_t flags;

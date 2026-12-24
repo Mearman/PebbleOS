@@ -154,6 +154,7 @@ static void prv_send_watch_versions(struct pbl_pp_session *session) {
   versions_msg.capabilities.continue_fw_install_across_disconnect_support = 1;
   versions_msg.capabilities.smooth_fw_install_progress_support = 1;
   versions_msg.capabilities.custom_vibe_pattern_support = 1;
+  versions_msg.capabilities.rtttl_vibe_support = 1;
   versions_msg.capabilities.blob_db_version_support = 1;
 #ifdef CONFIG_SERVICE_WEATHER
   versions_msg.capabilities.weather_db_v4_support = 1;

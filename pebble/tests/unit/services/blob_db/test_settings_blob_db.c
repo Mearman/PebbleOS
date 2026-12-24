@@ -22,7 +22,7 @@
 #include <pebble/shell/prefs_private.h>
 
 #define NOTIF_PREFS_FILE_NAME "/notifpref"
-#define NOTIF_PREFS_FILE_LEN  (1024)
+#define NOTIF_PREFS_FILE_LEN  (2048)
 
 FAKE_VOID_FUNC(prefs_private_lock);
 FAKE_VOID_FUNC(prefs_private_unlock);

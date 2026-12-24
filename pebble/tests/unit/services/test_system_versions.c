@@ -185,6 +185,7 @@ PBL_TEST(system_versions, capabilities) {
   pbl_test_assert(caps.weather_db_sized_records_support);
   pbl_test_assert(caps.multiple_language_packs_support);
   pbl_test_assert(caps.platform_info_appended);
+  pbl_test_assert(caps.rtttl_vibe_support);
   pbl_test_assert(!caps.settings_sync_support);
   pbl_test_assert(!caps.imaging_support);
 }
