@@ -30,6 +30,13 @@ config PLC
     help
       Makes up the speech of the packets a stream loses on its way.
 
+config RTTTL
+    bool "RTTTL parser"
+    default y
+    help
+      Ringtones as text, note by note, and their rendering on a vibration
+      motor. Apps reach it through the SDK.
+
 config VANHEES
     bool "van Hees"
     help
