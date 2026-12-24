@@ -531,6 +531,11 @@ pebble_unit_test(test_vibe
   FUZZ
 )
 
+pebble_unit_test(test_vibe_client
+  SOURCES
+    pebble/apps/common/services/vibes/vibe_client.c
+)
+
 pebble_unit_test(test_vibe_intensity
   SOURCES
     pebble/apps/common/services/vibes/vibe_intensity.c

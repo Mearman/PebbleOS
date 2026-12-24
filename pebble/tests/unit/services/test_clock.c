@@ -16,6 +16,7 @@
 #include <pebble/services/notifications/notifications.h>
 #include <pebble/services/timezone_database.h>
 #include <pebble/services/vibes/vibe_score.h>
+#include <pebble/services/vibes/vibe_score_info.h>
 #include <pebble/services/wakeup.h>
 #include <pebble/shell/prefs.h>
 #include <resource/resource_ids.auto.h>
@@ -90,7 +91,7 @@ bool alerts_should_vibrate_for_type(AlertType type) {
   return s_should_vibrate;
 }
 
-VibeScore *vibe_score_create_with_resource_system(ResAppNum app_num, uint32_t resource_id) {
+VibeScore *vibe_client_create_score(VibeClient client, VibeScoreId id) {
   s_vibe_create_count++;
   return nullptr;
 }

@@ -56,9 +56,10 @@ PBL_TEST(vibe_score_info, cycle_next_notifications) {
     VibeScoreId_DoubleTap,
     VibeScoreId_Wave,
     VibeScoreId_Imperial,
+    VibeScoreId_Custom,
   };
 
-  prv_test_cycle_next(VibeClient_Notifications, notification_scores, 13, VibeScoreId_Pulse, 3);
+  prv_test_cycle_next(VibeClient_Notifications, notification_scores, 14, VibeScoreId_Pulse, 3);
 }
 
 PBL_TEST(vibe_score_info, cycle_next_calls) {
@@ -76,9 +77,10 @@ PBL_TEST(vibe_score_info, cycle_next_calls) {
     VibeScoreId_DoubleTap,
     VibeScoreId_Wave,
     VibeScoreId_Imperial,
+    VibeScoreId_Custom,
   };
 
-  prv_test_cycle_next(VibeClient_PhoneCalls, call_scores, 13, VibeScoreId_Jackhammer, 5);
+  prv_test_cycle_next(VibeClient_PhoneCalls, call_scores, 14, VibeScoreId_Jackhammer, 5);
 }
 
 PBL_TEST(vibe_score_info, cycle_next_alarms) {
@@ -97,9 +99,10 @@ PBL_TEST(vibe_score_info, cycle_next_alarms) {
     VibeScoreId_DoubleTap,
     VibeScoreId_Wave,
     VibeScoreId_Imperial,
+    VibeScoreId_Custom,
   };
 
-  prv_test_cycle_next(VibeClient_Alarms, alarm_scores, 14, VibeScoreId_NudgeNudge, 3);
+  prv_test_cycle_next(VibeClient_Alarms, alarm_scores, 15, VibeScoreId_NudgeNudge, 3);
 }
 
 PBL_TEST(vibe_score_info, get_ids_for_client_alarms) {
@@ -118,6 +121,7 @@ PBL_TEST(vibe_score_info, get_ids_for_client_alarms) {
     VibeScoreId_DoubleTap,
     VibeScoreId_Wave,
     VibeScoreId_Imperial,
+    VibeScoreId_Custom,
   };
   const unsigned int expected_count = sizeof(expected) / sizeof(expected[0]);
 
@@ -134,7 +138,7 @@ PBL_TEST(vibe_score_info, get_ids_for_client_alarms) {
 
 PBL_TEST(vibe_score_info, get_ids_for_client_truncates) {
   VibeScoreId ids[3] = {VibeScoreId_Invalid, VibeScoreId_Invalid, VibeScoreId_Invalid};
-  pbl_test_assert_eq(vibe_score_info_get_ids_for_client(VibeClient_Notifications, ids, 2), 13);
+  pbl_test_assert_eq(vibe_score_info_get_ids_for_client(VibeClient_Notifications, ids, 2), 14);
   pbl_test_assert_eq(ids[0], VibeScoreId_Disabled);
   pbl_test_assert_eq(ids[1], VibeScoreId_StandardShortPulseLow);
   pbl_test_assert_eq(ids[2], VibeScoreId_Invalid);
