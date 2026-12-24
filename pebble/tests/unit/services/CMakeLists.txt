@@ -521,6 +521,8 @@ pebble_unit_test(test_weather_service
 
 pebble_unit_test(test_vibe
   SOURCES
+    lib/rtttl/rtttl.c
+    lib/rtttl/vibe.c
     pebble/apps/common/services/vibe_pattern/service.c
     pebble/apps/common/applib/ui/vibes.c
     subsys/haptics/player.c
