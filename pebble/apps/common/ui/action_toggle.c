@@ -10,6 +10,7 @@
 #include <pebble/applib/applib_malloc.h>
 #include <pebble/applib/ui/vibes.h>
 #include <pebble/process_state/app_state/app_state.h>
+#include <pebble/shell/system_theme.h>
 #include <pebble/ui/action_toggle.h>
 #include <pebble/ui/dialogs/actionable_dialog.h>
 #include <pebble/ui/dialogs/dialog.h>
@@ -70,8 +71,11 @@ static void prv_setup_dialog(Dialog *dialog, const ActionToggleDialogConfig *con
   pbl_i18n_free(msg, dialog);
 
   dialog_set_icon(dialog, config->icon);
-  dialog_set_text_color(dialog, config->text_color);
-  dialog_set_background_color(dialog, config->background_color);
+  // In dark mode the dialog keeps the themed colors it was created with
+  if (!system_theme_is_dark_mode()) {
+    dialog_set_text_color(dialog, config->text_color);
+    dialog_set_background_color(dialog, config->background_color);
+  }
   dialog_set_timeout(dialog, config->timeout_ms);
   dialog_set_callbacks(dialog,
                        &(DialogCallbacks){
