@@ -909,8 +909,8 @@ PBL_TEST(light, circadian_keyframes_dim_the_color) {
   const BacklightBlend night = light_circadian_blend(&config, &sun, 2 * 60);
   pbl_test_assert_eq(night.brightness, 50);
   pbl_test_assert_eq(night.color, 0x7F3F00);
-  // Half way from a full sunset to a dimmed bedtime
-  pbl_test_assert_eq(light_circadian_blend(&config, &sun, 22 * 60).brightness, 75);
+  // Half way from sunset to a dimmer bedtime
+  pbl_test_assert_eq(light_circadian_blend(&config, &sun, 22 * 60).brightness, 63);
 }
 
 static void prv_assert_sun(int anchor, int minute, int tolerance) {
@@ -1021,6 +1021,14 @@ PBL_TEST(light, default_circadian_changes_slowly_all_day) {
     sun.minute[BacklightAnchor_Dusk] = sunsets[i] + 30;
     // A full channel spread over two hours or more
     pbl_test_assert(prv_largest_step(&config, &sun) <= 0xFF * 10 / PBL_SEC_PER_MIN / 2);
+  }
+}
+
+PBL_TEST(light, default_circadian_brightness_moves_all_waking_day) {
+  const BacklightCircadian config = BACKLIGHT_CIRCADIAN_DEFAULT;
+  // Dawn to bedtime, in order: no two neighbours may share a level
+  for (int i = 1; i < config.count; i++) {
+    pbl_test_assert(config.keyframes[i].dim != config.keyframes[i - 1].dim);
   }
 }
 

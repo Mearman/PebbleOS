@@ -50,17 +50,17 @@ typedef struct BacklightSunTimes {
   uint16_t minute[BacklightAnchorCount];
 } BacklightSunTimes;
 
-//! Orange overnight and dimmed, cool white at solar noon. Not red, which blacks out blue menu
-//! highlights.
-#define BACKLIGHT_CIRCADIAN_DEFAULT                                            \
-  {                                                                            \
-    .count = 4, .bed_minute = 23 * 60, .wake_minute = 7 * 60,                  \
-    .keyframes = {                                                             \
-      {.anchor = BacklightAnchor_Dawn, .dim = 50, .color = 0xFF7F00},          \
-      {.anchor = BacklightAnchor_Noon, .color = BACKLIGHT_COLOR_WHITE},        \
-      {.anchor = BacklightAnchor_Sunset, .color = BACKLIGHT_COLOR_WARM_WHITE}, \
-      {.anchor = BacklightAnchor_Bedtime, .dim = 50, .color = 0xFF7F00},       \
-    }                                                                          \
+//! Orange overnight and dimmed, cool white at solar noon, dimming from then until bedtime. Not red,
+//! which blacks out blue menu highlights.
+#define BACKLIGHT_CIRCADIAN_DEFAULT                                                       \
+  {                                                                                       \
+    .count = 4, .bed_minute = 23 * 60, .wake_minute = 7 * 60,                             \
+    .keyframes = {                                                                        \
+      {.anchor = BacklightAnchor_Dawn, .dim = 50, .color = 0xFF7F00},                     \
+      {.anchor = BacklightAnchor_Noon, .color = BACKLIGHT_COLOR_WHITE},                   \
+      {.anchor = BacklightAnchor_Sunset, .dim = 25, .color = BACKLIGHT_COLOR_WARM_WHITE}, \
+      {.anchor = BacklightAnchor_Bedtime, .dim = 50, .color = 0xFF7F00},                  \
+    }                                                                                     \
   }
 
 //! `minutes` as a minute of the day, however far outside one day it is
