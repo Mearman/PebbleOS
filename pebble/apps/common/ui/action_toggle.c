@@ -15,7 +15,6 @@
 #include <pebble/ui/dialogs/actionable_dialog.h>
 #include <pebble/ui/dialogs/dialog.h>
 #include <pebble/ui/dialogs/simple_dialog.h>
-#include <pebble/ui/kino/layer.h>
 #include <pebble/ui/modals/modal_manager.h>
 #include <pebble/ui/window_manager.h>
 #include <resource/resource_ids.auto.h>
@@ -77,9 +76,8 @@ static void prv_setup_dialog(Dialog *dialog, const ActionToggleDialogConfig *con
   dialog_set_icon(dialog, config->icon);
   dialog_set_text_color(dialog, config->text_color);
   dialog_set_background_color(dialog, config->background_color);
-  // A custom background resets the icon, which needs inverting to stay visible on a dark one
   if (system_theme_is_dark_mode()) {
-    kino_layer_set_colors_follow_theme(&dialog->icon_layer);
+    dialog_set_icon_colors_follow_theme(dialog);
   }
   dialog_set_timeout(dialog, config->timeout_ms);
   dialog_set_callbacks(dialog,

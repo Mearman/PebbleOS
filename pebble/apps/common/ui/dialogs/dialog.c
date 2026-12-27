@@ -45,6 +45,7 @@ void dialog_set_text_color(Dialog *dialog, GColor text_color) {
 void dialog_set_background_color(Dialog *dialog, GColor background_color) {
   window_set_background_color(&dialog->window,
                               GRAPHICS_IF_COLOR_ELSE(background_color, GColorWhite));
+  dialog->icon_follows_theme = false;
   if (dialog->text_follows_theme) {
     // The icon keeps its own colors on a custom background
     kino_layer_set_invert_colors(&dialog->icon_layer, false);
@@ -58,6 +59,11 @@ void dialog_set_colors_follow_theme(Dialog *dialog, bool dimmed) {
   dialog->text_color = system_theme_get_fg_color();
   dialog->text_follows_theme = true;
   text_layer_set_text_color_follows_theme(&dialog->text_layer);
+  dialog_set_icon_colors_follow_theme(dialog);
+}
+
+void dialog_set_icon_colors_follow_theme(Dialog *dialog) {
+  dialog->icon_follows_theme = true;
   kino_layer_set_colors_follow_theme(&dialog->icon_layer);
 }
 
