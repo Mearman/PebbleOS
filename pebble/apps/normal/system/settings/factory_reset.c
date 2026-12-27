@@ -166,7 +166,7 @@ void settings_factory_reset_window_push(void) {
                                        .unload = prv_window_unload,
                                      });
 #if PBL_COLOR
-  window_set_background_color(window, GColorCobaltBlue);
+  window_set_background_color(window, system_theme_dark_shade(GColorCobaltBlue));
 #endif
   window_set_user_data(window, data);
   data->action_bar_icon_check = gbitmap_create_with_resource(RESOURCE_ID_ACTION_BAR_ICON_CHECK);
