@@ -15,6 +15,7 @@
 #include <pebble/graphics/fonts/fonts.h>
 #include <pebble/graphics/ui/action_bar_layer.h>
 #include <pebble/graphics/ui/action_bar_layer_private.h>
+#include <pebble/shell/system_theme.h>
 #include <pebble/system/factory_reset.h>
 #include <pebble/ui/app_window_stack.h>
 #include <pebble/ui/system_icons.h>
@@ -60,7 +61,10 @@ static void confirm_click_handler(ClickRecognizerRef recognizer, void *context) 
   };
   peek_layer_set_icon(peek_layer, &timeline_res);
   peek_layer_set_title(peek_layer, pbl_i18n_get("Resetting...", data));
-  peek_layer_set_background_color(peek_layer, PBL_IF_COLOR_ELSE(GColorLightGray, GColorWhite));
+  peek_layer_set_background_color(
+      peek_layer, system_theme_dark_shade(PBL_IF_COLOR_ELSE(GColorLightGray, GColorWhite)));
+  peek_layer_set_text_color(peek_layer, system_theme_get_fg_color());
+  kino_layer_set_colors_follow_theme(&peek_layer->kino_layer);
   peek_layer_play(peek_layer);
   layer_add_child(&window->layer, &peek_layer->layer);
 

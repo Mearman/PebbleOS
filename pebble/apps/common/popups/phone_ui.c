@@ -454,9 +454,9 @@ static void prv_set_caller_id_text(PebblePhoneCaller *caller) {
 
 //! Window background rendering
 static void prv_window_update_proc(Layer *layer, GContext *ctx) {
-  graphics_context_set_fill_color(ctx, s_phone_ui_data->bg_color.left);
+  graphics_context_set_fill_color(ctx, system_theme_dark_shade(s_phone_ui_data->bg_color.left));
   graphics_fill_rect(ctx, &GRect(0, 0, s_phone_ui_data->bg_color.boundary, layer->bounds.size.h));
-  graphics_context_set_fill_color(ctx, s_phone_ui_data->bg_color.right);
+  graphics_context_set_fill_color(ctx, system_theme_dark_shade(s_phone_ui_data->bg_color.right));
   graphics_fill_rect(ctx, &GRect(s_phone_ui_data->bg_color.boundary, 0, layer->bounds.size.w,
                                  layer->bounds.size.h));
 }
@@ -1043,7 +1043,8 @@ static void prv_phone_ui_init(void) {
   status_bar_frame.size.h = STATUS_BAR_LAYER_HEIGHT;
   layer_set_frame(&s_phone_ui_data->status_bar.layer, &status_bar_frame);
   status_bar_layer_set_colors(&s_phone_ui_data->status_bar,
-                              PBL_IF_COLOR_ELSE(GColorClear, GColorWhite), GColorBlack);
+                              PBL_IF_COLOR_ELSE(GColorClear, system_theme_get_bg_color()),
+                              system_theme_get_fg_color());
   layer_add_child(&s_phone_ui_data->core_ui_container, &s_phone_ui_data->status_bar.layer);
 
   // Icon
@@ -1057,6 +1058,7 @@ static void prv_phone_ui_init(void) {
 #endif
   kino_layer_init(&s_phone_ui_data->icon_layer, &(GRect){icon_pos, {ICON_WIDTH, ICON_WIDTH}});
   kino_layer_set_alignment(&s_phone_ui_data->icon_layer, GAlignCenter);
+  kino_layer_set_colors_follow_theme(&s_phone_ui_data->icon_layer);
   layer_add_child(&s_phone_ui_data->core_ui_container, &s_phone_ui_data->icon_layer.layer);
 
 #if PBL_RECT
@@ -1080,9 +1082,9 @@ static void prv_phone_ui_init(void) {
   const GRect caller_id_text_rect =
       GRect(text_frame_x, style->caller_id_pos_y, text_frame_w, style->caller_id_height);
   text_layer_init_with_parameters(&s_phone_ui_data->caller_id_text_layer, &caller_id_text_rect,
-                                  nullptr, nullptr, GColorBlack,
-                                  PBL_IF_COLOR_ELSE(GColorClear, GColorWhite), phone_text_alignment,
-                                  GTextOverflowModeTrailingEllipsis);
+                                  nullptr, nullptr, system_theme_get_fg_color(),
+                                  PBL_IF_COLOR_ELSE(GColorClear, system_theme_get_bg_color()),
+                                  phone_text_alignment, GTextOverflowModeTrailingEllipsis);
   layer_add_child(&s_phone_ui_data->core_ui_container,
                   &s_phone_ui_data->caller_id_text_layer.layer);
   // Shrink the bounds but not the frame size to allow for centering when action bar removed
@@ -1092,9 +1094,10 @@ static void prv_phone_ui_init(void) {
   const GRect call_status_text_rect =
       GRect(text_frame_x, style->status_pos_y, text_frame_w, style->status_height);
   text_layer_init_with_parameters(&s_phone_ui_data->call_status_text_layer, &call_status_text_rect,
-                                  nullptr, s_phone_ui_data->status_font, GColorBlack,
-                                  PBL_IF_COLOR_ELSE(GColorClear, GColorWhite), phone_text_alignment,
-                                  GTextOverflowModeTrailingEllipsis);
+                                  nullptr, s_phone_ui_data->status_font,
+                                  system_theme_get_fg_color(),
+                                  PBL_IF_COLOR_ELSE(GColorClear, system_theme_get_bg_color()),
+                                  phone_text_alignment, GTextOverflowModeTrailingEllipsis);
   layer_set_hidden(&s_phone_ui_data->call_status_text_layer.layer, true);
   layer_set_clips(&s_phone_ui_data->call_status_text_layer.layer, false);
   layer_add_child(&s_phone_ui_data->core_ui_container,
