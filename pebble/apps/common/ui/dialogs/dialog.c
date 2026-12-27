@@ -36,17 +36,28 @@ void dialog_set_text_buffer(Dialog *dialog, char *buffer, bool take_ownership) {
   dialog->buffer = buffer;
 }
 
+static void prv_set_icon_follows_theme(Dialog *dialog) {
+  dialog->icon_follows_theme = true;
+  kino_layer_set_colors_follow_theme(&dialog->icon_layer);
+}
+
 void dialog_set_text_color(Dialog *dialog, GColor text_color) {
-  dialog->text_color = GRAPHICS_IF_COLOR_ELSE(text_color, GColorBlack);
+  dialog->text_color =
+      dialog->has_dark_shade ? GColorWhite : GRAPHICS_IF_COLOR_ELSE(text_color, GColorBlack);
   dialog->text_follows_theme = false;
   text_layer_set_text_color(&dialog->text_layer, dialog->text_color);
 }
 
 void dialog_set_background_color(Dialog *dialog, GColor background_color) {
-  window_set_background_color(&dialog->window,
-                              GRAPHICS_IF_COLOR_ELSE(background_color, GColorWhite));
+  window_set_background_color(&dialog->window, system_theme_dark_shade(GRAPHICS_IF_COLOR_ELSE(
+                                                   background_color, GColorWhite)));
   dialog->icon_follows_theme = false;
-  if (dialog->text_follows_theme) {
+  dialog->has_dark_shade = system_theme_is_dark_mode();
+  if (dialog->has_dark_shade) {
+    kino_layer_set_invert_colors(&dialog->icon_layer, false);
+    prv_set_icon_follows_theme(dialog);
+    dialog_set_text_color(dialog, GColorWhite);
+  } else if (dialog->text_follows_theme) {
     // The icon keeps its own colors on a custom background
     kino_layer_set_invert_colors(&dialog->icon_layer, false);
     // A custom background keeps the default dark text
@@ -56,15 +67,11 @@ void dialog_set_background_color(Dialog *dialog, GColor background_color) {
 
 void dialog_set_colors_follow_theme(Dialog *dialog, bool dimmed) {
   window_set_background_color_follows_theme(&dialog->window, dimmed);
+  dialog->has_dark_shade = false;
   dialog->text_color = system_theme_get_fg_color();
   dialog->text_follows_theme = true;
   text_layer_set_text_color_follows_theme(&dialog->text_layer);
-  dialog_set_icon_colors_follow_theme(dialog);
-}
-
-void dialog_set_icon_colors_follow_theme(Dialog *dialog) {
-  dialog->icon_follows_theme = true;
-  kino_layer_set_colors_follow_theme(&dialog->icon_layer);
+  prv_set_icon_follows_theme(dialog);
 }
 
 void dialog_set_icon(Dialog *dialog, uint32_t icon_id) {

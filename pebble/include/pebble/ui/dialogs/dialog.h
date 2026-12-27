@@ -64,6 +64,8 @@ typedef struct Dialog {
   // Icon for the dialog.
   KinoLayer icon_layer;
   bool icon_follows_theme;
+  // Set in dark mode for a dialog with its own background, whose text is then always white
+  bool has_dark_shade;
   uint32_t icon_id;
   DialogIconAnimationDirection icon_anim_direction;
 
@@ -114,10 +116,6 @@ void dialog_set_background_color(Dialog *dialog, GColor background_color);
 // This is the default. Undone by dialog_set_text_color and dialog_set_background_color.
 // dimmed: use the dimmed background on color displays (light or dark gray), as by default
 void dialog_set_colors_follow_theme(Dialog *dialog, bool dimmed);
-
-// Swaps the icon's black and white in dark mode, for a dialog with its own dark background.
-// Call after dialog_set_background_color(), which clears it.
-void dialog_set_icon_colors_follow_theme(Dialog *dialog);
 
 // Sets the icon displayed by the dialog.
 void dialog_set_icon(Dialog *dialog, uint32_t icon_id);

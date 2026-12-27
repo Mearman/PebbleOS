@@ -55,3 +55,18 @@ bool system_theme_get_dark_mode(void);
 //! Published when the effective dark mode flips, whether the cause is the mode pref or the
 //! schedule. Subscribers read the new state with sys_dark_mode_is_active().
 PBL_WIRE_CHANNEL_DECLARE(dark_mode_chan);
+
+//! The color a fill takes in dark mode: hues are halved, grays and white become black, and colors
+//! already that dark are kept. Unchanged in light mode.
+static inline GColor system_theme_dark_shade(GColor color) {
+  if (!system_theme_is_dark_mode() || color.a == 0) {
+    return color;
+  }
+  if (color.r == color.g && color.g == color.b) {
+    return GColorBlack;
+  }
+  if (color.r < 2 && color.g < 2 && color.b < 2) {
+    return color;
+  }
+  return (GColor){.a = color.a, .r = color.r >> 1, .g = color.g >> 1, .b = color.b >> 1};
+}

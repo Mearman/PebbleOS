@@ -76,9 +76,6 @@ static void prv_setup_dialog(Dialog *dialog, const ActionToggleDialogConfig *con
   dialog_set_icon(dialog, config->icon);
   dialog_set_text_color(dialog, config->text_color);
   dialog_set_background_color(dialog, config->background_color);
-  if (system_theme_is_dark_mode()) {
-    dialog_set_icon_colors_follow_theme(dialog);
-  }
   dialog_set_timeout(dialog, config->timeout_ms);
   dialog_set_callbacks(dialog,
                        &(DialogCallbacks){
