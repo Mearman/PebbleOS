@@ -15,6 +15,7 @@
 #include <pebble/ui/dialogs/actionable_dialog.h>
 #include <pebble/ui/dialogs/dialog.h>
 #include <pebble/ui/dialogs/simple_dialog.h>
+#include <pebble/ui/kino/layer.h>
 #include <pebble/ui/modals/modal_manager.h>
 #include <pebble/ui/window_manager.h>
 #include <resource/resource_ids.auto.h>
@@ -56,11 +57,14 @@ static void prv_setup_state_config(ActionToggleContext *ctx, ActionToggleDialogC
     // Set the default prompt or result dialog timeout
     config->timeout_ms = prv_should_prompt(&ctx->config) ? 4500 : 1800;
   }
+  const bool dark = system_theme_is_dark_mode();
   if (!config->text_color.argb) {
-    config->text_color = GColorBlack;
+    config->text_color = dark ? GColorWhite : GColorBlack;
   }
   if (!config->background_color.argb) {
-    config->background_color = !ctx->enabled ? GColorMediumAquamarine : GColorMelon;
+    const GColor enabling = dark ? GColorDarkGreen : GColorMediumAquamarine;
+    const GColor disabling = dark ? GColorBulgarianRose : GColorMelon;
+    config->background_color = !ctx->enabled ? enabling : disabling;
   }
 }
 
@@ -71,10 +75,11 @@ static void prv_setup_dialog(Dialog *dialog, const ActionToggleDialogConfig *con
   pbl_i18n_free(msg, dialog);
 
   dialog_set_icon(dialog, config->icon);
-  // In dark mode the dialog keeps the themed colors it was created with
-  if (!system_theme_is_dark_mode()) {
-    dialog_set_text_color(dialog, config->text_color);
-    dialog_set_background_color(dialog, config->background_color);
+  dialog_set_text_color(dialog, config->text_color);
+  dialog_set_background_color(dialog, config->background_color);
+  // A custom background resets the icon, which needs inverting to stay visible on a dark one
+  if (system_theme_is_dark_mode()) {
+    kino_layer_set_colors_follow_theme(&dialog->icon_layer);
   }
   dialog_set_timeout(dialog, config->timeout_ms);
   dialog_set_callbacks(dialog,
