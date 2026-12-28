@@ -1734,7 +1734,8 @@ static void prv_init_ui(Window *window) {
 
   // The action bar is already black, so it stays outside the inverted area
   inverter_layer_init_bw_dark_mode(&data->dark_mode_inverter,
-                                   &GRect(0, 0, WINDOW_SIZE.w - ACTION_BAR_WIDTH, WINDOW_SIZE.h));
+                                   &GRect(PBL_IF_RECT_ELSE(prv_content_origin_x(), 0), 0,
+                                          WINDOW_SIZE.w - ACTION_BAR_WIDTH, WINDOW_SIZE.h));
   layer_add_child(&data->window.layer, &data->dark_mode_inverter.layer);
 
   music_get_pos(&data->track_pos, &data->track_length);

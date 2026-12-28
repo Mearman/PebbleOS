@@ -174,3 +174,13 @@ PBL_TEST(health_hr_detail_card, bw_dark_mode) {
   system_theme_set_dark_mode(false);
 #endif
 }
+
+// The chart's card takes a dark tint
+PBL_TEST(health_hr_detail_card, color_dark_mode) {
+#if PBL_COLOR
+  system_theme_set_dark_mode(true);
+  prv_create_card_and_render(&(HealthData){});
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
+  system_theme_set_dark_mode(false);
+#endif
+}

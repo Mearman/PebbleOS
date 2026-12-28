@@ -10,9 +10,11 @@
 #include <pbl/util/units.h>
 
 #include <pebble/applib/graphics/gtypes.h>
+#include <pebble/shell/system_theme.h>
 
 //! Background the chart is drawn over
-#define HEALTH_HR_CHART_BG_COLOR PBL_IF_COLOR_ELSE(GColorMelon, GColorWhite)
+#define HEALTH_HR_CHART_BG_COLOR \
+  PBL_IF_COLOR_ELSE(system_theme_is_dark_mode() ? GColorBulgarianRose : GColorMelon, GColorWhite)
 
 //! Hour labels along the x axis, spaced evenly from midnight
 #define HEALTH_HR_CHART_NUM_HOUR_LABELS 4
