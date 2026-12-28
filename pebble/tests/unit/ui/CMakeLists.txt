@@ -745,3 +745,26 @@ pebble_unit_test(test_battery_popups
   DEFINES USE_DISPLAY_PERIMETER_ON_FONT_LAYOUT=1 CONFIG_ORIENTATION_MANAGER
   TEST_IMAGES
 )
+
+pebble_unit_test(test_sdk_home
+  MODULES resources graphics_bitdepth gdraw text_render png time text_layer
+  SOURCES
+    pebble/subsys/graphics/draw/gtransform.c
+    pebble/subsys/graphics/text/resources.c
+    pebble/subsys/graphics/ui/layer.c
+    pebble/subsys/graphics/ui/window.c
+    pebble/apps/common/shell/system_theme_style.c
+    subsys/logging/hexdump.c
+    pebble/tests/unit/support/fakes/fake_gbitmap_get_data_row.c
+    pebble/tests/unit/support/fakes/fake_graphics_context.c
+    tests/unit/support/fakes/fake_rtc.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/stubs/stubs_animation.c
+    pebble/tests/unit/support/stubs/stubs_system_theme.c
+    pebble/apps/normal/sdk/app.c
+    pebble/apps/common/applib/pbl_std/strftime.c
+    pebble/apps/common/applib/pbl_std/timelocal.c
+  PLATFORMS emery gabbro flint
+  DEFINES USE_DISPLAY_PERIMETER_ON_FONT_LAYOUT=1
+  TEST_IMAGES
+)
