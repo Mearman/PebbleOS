@@ -101,7 +101,7 @@ static void prv_window_load(Window *window) {
       PBL_IF_ROUND_ELSE(action_bar_layer_is_on_right() ? GTextAlignmentRight : GTextAlignmentLeft,
                         GTextAlignmentLeft);
   const GTextOverflowMode overflow_mode = GTextOverflowModeTrailingEllipsis;
-  const GColor text_color = PBL_IF_COLOR_ELSE(GColorWhite, GColorBlack);
+  const GColor text_color = PBL_IF_COLOR_ELSE(GColorWhite, system_theme_get_fg_color());
 
   TextLayer *msg_text_layer = &data->msg_text_layer;
   GRect msg_text_frame = (GRect){
