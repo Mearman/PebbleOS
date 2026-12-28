@@ -327,3 +327,9 @@ The OS root's context and libraries are set up whether or not its own tests
 are, as the other roots build on them. With `tests/unit` alone, the OS
 tests build on their own, which is how to check that they do not depend on
 the application.
+
+The resource packs those tests load, in `support/fixtures/resources/`, are
+committed copies and do not follow the application's resources. After changing a
+bitmap a test draws, update it in the packs, and set each changed pack's CRC in
+`support/overrides/default/resources/<platform>/resource/resource_version.auto.h`,
+or the renders still show the old bitmap.
