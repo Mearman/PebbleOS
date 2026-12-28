@@ -458,6 +458,7 @@ static void prv_refresh_pin(TimelineAppData *data, int idx) {
 /////////////////////////////////////
 
 PBL_T_STATIC void prv_setup_no_events_peek(TimelineAppData *data);
+static GColor prv_get_sidebar_color(TimelineAppData *data);
 
 static void prv_update_timeline_layer(TimelineAppData *data) {
   TimelineLayer *timeline_layer = &data->timeline_layer;
@@ -468,6 +469,7 @@ static void prv_update_timeline_layer(TimelineAppData *data) {
   animation_unschedule(data->current_animation);
   data->current_animation = nullptr;
   timeline_layer_reset(timeline_layer);
+  timeline_layer_set_sidebar_color(timeline_layer, prv_get_sidebar_color(data));
 
   if (timeline_model_is_empty() && prv_set_state(data, TimelineAppStateNoEvents)) {
     // Hide layouts and animate to "No events"
@@ -940,6 +942,15 @@ static void prv_setup_peek_animation(TimelineAppData *data, TimelineResourceInfo
 #endif
 }
 
+static GColor prv_get_sidebar_color(TimelineAppData *data) {
+#if PBL_COLOR
+  return data->timeline_model.direction == TimelineIterDirectionPast ? TIMELINE_PAST_COLOR
+                                                                     : TIMELINE_FUTURE_COLOR;
+#else
+  return GColorLightGray;
+#endif
+}
+
 PBL_T_STATIC void prv_setup_no_events_peek(TimelineAppData *data) {
   PeekLayer *peek_layer = &data->peek_layer;
   // set the text
@@ -950,6 +961,14 @@ PBL_T_STATIC void prv_setup_no_events_peek(TimelineAppData *data) {
   };
   const bool use_pin = false;
   prv_setup_peek_animation(data, &timeline_res, use_pin);
+
+  // The sidebar fills the screen behind "No events", so it darkens like other full screen fills
+  if (system_theme_is_dark_mode()) {
+    timeline_layer_set_sidebar_color(&data->timeline_layer,
+                                     system_theme_dark_shade(prv_get_sidebar_color(data)));
+    peek_layer_set_text_color(peek_layer, GColorWhite);
+    kino_layer_set_colors_follow_theme(&peek_layer->kino_layer);
+  }
 }
 
 static void prv_setup_first_pin_peek(TimelineAppData *data) {
@@ -1047,16 +1066,6 @@ static void PBL_NOINLINE prv_setup_peek(TimelineAppData *data) {
   pbl_wire_subscribe(&s_app_data->focus_subscriber);
 }
 
-#if PBL_COLOR
-static GColor prv_get_sidebar_color(TimelineAppData *data) {
-  if (s_app_data->timeline_model.direction == TimelineIterDirectionPast) {
-    return TIMELINE_PAST_COLOR;
-  } else {
-    return TIMELINE_FUTURE_COLOR;
-  }
-}
-#endif
-
 PBL_T_STATIC void prv_init_peek_layer(TimelineAppData *data) {
   Window *window = &data->timeline_window;
   PeekLayer *peek_layer = &data->peek_layer;
@@ -1082,8 +1091,7 @@ static void prv_timeline_window_load(Window *window) {
 
   // timeline layer
   timeline_layer_init(timeline_layer, &window->layer.bounds, scroll_direction);
-  timeline_layer_set_sidebar_color(
-      timeline_layer, PBL_IF_COLOR_ELSE(prv_get_sidebar_color(s_app_data), GColorLightGray));
+  timeline_layer_set_sidebar_color(timeline_layer, prv_get_sidebar_color(s_app_data));
   timeline_layer_set_layouts_hidden(timeline_layer, true); // hide until the peek is over
   layer_set_hidden((Layer *)&timeline_layer->day_separator, true);
   layer_add_child(&window->layer, (Layer *)timeline_layer);

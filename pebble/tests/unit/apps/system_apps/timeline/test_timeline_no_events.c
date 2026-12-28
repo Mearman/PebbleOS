@@ -7,6 +7,7 @@
 #include <pebble/apps/system/timeline/timeline.h>
 #include <pebble/resource/resource.h>
 #include <pebble/services/timeline/timeline_resources.h>
+#include <pebble/shell/system_theme.h>
 #include <resource/resource_ids.auto.h>
 
 // Setup and Teardown
@@ -38,7 +39,10 @@ static void prv_create_no_events_and_render(bool past) {
   Window *window = &s_data.app.timeline_window;
   window_init(window, "Timeline");
   const GColor color = past ? TIMELINE_PAST_COLOR : TIMELINE_FUTURE_COLOR;
-  window_set_background_color(window, color);
+  // Stands in for the sidebar, which fills the screen
+  window_set_background_color(window, system_theme_dark_shade(color));
+  s_data.app.timeline_model.direction =
+      past ? TimelineIterDirectionPast : TimelineIterDirectionFuture;
 
   prv_init_peek_layer(&s_data.app);
   prv_setup_no_events_peek(&s_data.app);
@@ -61,4 +65,18 @@ PBL_TEST(timeline_no_events, future) {
 PBL_TEST(timeline_no_events, past) {
   prv_create_no_events_and_render(true /* past */);
   FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP_FILE();
+}
+
+PBL_TEST(timeline_no_events, future_dark_mode) {
+  system_theme_set_dark_mode(true);
+  prv_create_no_events_and_render(false /* past */);
+  FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP_FILE();
+  system_theme_set_dark_mode(false);
+}
+
+PBL_TEST(timeline_no_events, past_dark_mode) {
+  system_theme_set_dark_mode(true);
+  prv_create_no_events_and_render(true /* past */);
+  FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP_FILE();
+  system_theme_set_dark_mode(false);
 }
