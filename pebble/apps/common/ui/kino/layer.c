@@ -88,6 +88,10 @@ static void prv_theme_bitmap_post(GBitmapProcessor *processor, GContext *ctx,
   graphics_context_set_compositing_mode(ctx, theme->compositing_mode);
 }
 
+GDrawCommandProcessor *kino_layer_get_theme_draw_command_processor(void) {
+  return &s_theme_processor;
+}
+
 static void prv_update_proc(Layer *layer, GContext *ctx) {
   KinoLayer *kino_layer = (KinoLayer *)layer;
 

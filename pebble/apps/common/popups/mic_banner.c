@@ -24,6 +24,7 @@
 #include <pebble/shell/prefs.h>
 #include <pebble/shell/system_theme.h>
 #include <pebble/syscalls.h>
+#include <pebble/ui/kino/layer.h>
 #include <pebble/ui/modals/modal_manager.h>
 #include <resource/resource_ids.auto.h>
 
@@ -127,7 +128,7 @@ static void prv_update_proc(Layer *layer, GContext *ctx) {
   graphics_fill_rect(ctx, &icon_box);
 
 #if !PBL_COLOR
-  graphics_context_set_fill_color(ctx, GColorBlack);
+  graphics_context_set_fill_color(ctx, system_theme_get_fg_color());
   graphics_fill_rect(ctx, &GRect(0, 0, bounds.size.w, BORDER));
   if (bounds.size.w < PBL_DISPLAY_WIDTH) {
     graphics_fill_rect(ctx, &GRect(bounds.size.w - BORDER, 0, BORDER, bounds.size.h));
@@ -136,7 +137,12 @@ static void prv_update_proc(Layer *layer, GContext *ctx) {
 #endif
 
   if (s_banner.icon) {
+#if PBL_ROUND
     gdraw_command_image_draw(ctx, s_banner.icon, icon_origin);
+#else
+    gdraw_command_image_draw_processed(ctx, s_banner.icon, icon_origin,
+                                       kino_layer_get_theme_draw_command_processor());
+#endif
   }
 }
 
