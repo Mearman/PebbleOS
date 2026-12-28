@@ -43,6 +43,51 @@ static GDrawCommandProcessor s_theme_processor = {
   .command = prv_theme_pdc_colors,
 };
 
+// Bitmap counterpart of prv_theme_pdc_colors(). Draws from a copy, so the bitmap is left untouched
+typedef struct {
+  GBitmapProcessor processor;
+  GBitmap bitmap;
+  GColor palette[16];
+  GCompOp compositing_mode;
+} ThemeBitmapProcessor;
+
+static void prv_theme_bitmap_pre(GBitmapProcessor *processor, GContext *ctx,
+                                 const GBitmap **bitmap_to_use, GRect *global_grect_to_use) {
+  ThemeBitmapProcessor *theme = (ThemeBitmapProcessor *)processor;
+  theme->compositing_mode = ctx->draw_state.compositing_mode;
+  if (!system_theme_is_dark_mode()) {
+    return;
+  }
+
+  const GBitmapFormat format = gbitmap_get_format(*bitmap_to_use);
+  if (format == GBitmapFormat1Bit) {
+    graphics_context_set_compositing_mode(ctx, GCompOpAssignInverted);
+    return;
+  }
+  if (format != GBitmapFormat1BitPalette && format != GBitmapFormat2BitPalette &&
+      format != GBitmapFormat4BitPalette) {
+    return;
+  }
+
+  theme->bitmap = **bitmap_to_use;
+  const unsigned int num_colors = 1 << gbitmap_get_bits_per_pixel(format);
+  for (unsigned int i = 0; i < num_colors; i++) {
+    const GColor color = theme->bitmap.palette[i];
+    theme->palette[i] = (gcolor_equal(color, GColorBlack) || gcolor_equal(color, GColorWhite))
+                            ? gcolor_invert(color)
+                            : color;
+  }
+  theme->bitmap.palette = theme->palette;
+  *bitmap_to_use = &theme->bitmap;
+}
+
+static void prv_theme_bitmap_post(GBitmapProcessor *processor, GContext *ctx,
+                                  const GBitmap *bitmap_used,
+                                  const GRect *global_clipped_grect_used) {
+  ThemeBitmapProcessor *theme = (ThemeBitmapProcessor *)processor;
+  graphics_context_set_compositing_mode(ctx, theme->compositing_mode);
+}
+
 static void prv_update_proc(Layer *layer, GContext *ctx) {
   KinoLayer *kino_layer = (KinoLayer *)layer;
 
@@ -60,7 +105,13 @@ static void prv_update_proc(Layer *layer, GContext *ctx) {
 
   const GRect reel_bounds = kino_layer_get_reel_bounds(kino_layer);
 
+  ThemeBitmapProcessor theme_bitmap = {
+    .processor = {.pre = prv_theme_bitmap_pre, .post = prv_theme_bitmap_post},
+  };
   KinoReelProcessor processor = {
+    .bitmap_processor = kino_layer->draw_command_processor == &s_theme_processor
+                            ? &theme_bitmap.processor
+                            : nullptr,
     .draw_command_processor = kino_layer->draw_command_processor,
   };
   kino_player_draw_processed(&kino_layer->player, ctx, reel_bounds.origin, &processor);
