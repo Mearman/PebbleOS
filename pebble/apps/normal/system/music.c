@@ -382,6 +382,9 @@ static bool prv_use_media_layout(MusicAppData *data) {
 
 static void prv_set_action_bar_state(MusicAppData *data, enum ActionBarState state);
 
+#if PBL_COLOR
+static void prv_theme_artwork(GBitmap *bitmap);
+#endif
 static void prv_trigger_cassette_icon_switch(GBitmap *bitmap, bool animated);
 static void prv_update_cassette_icon(MusicAppData *data, bool animated);
 
@@ -938,6 +941,9 @@ static MusicNoMusicWindow *prv_create_no_music_window(void) {
   const MusicAppSizeConfig *config = prv_config();
 
   gbitmap_init_with_resource(&window->bitmap, RESOURCE_ID_MUSIC_IMAGE_NO_MUSIC);
+#if PBL_COLOR
+  prv_theme_artwork(&window->bitmap);
+#endif
   const GSize NO_MUSIC_IMAGE_SIZE = window->bitmap.bounds.size;
   const GRect NO_MUSIC_IMAGE_RECT = GRect(config->no_music_img_pos.x, config->no_music_img_pos.y,
                                           NO_MUSIC_IMAGE_SIZE.w, NO_MUSIC_IMAGE_SIZE.h);
@@ -1180,6 +1186,23 @@ static GRect prv_art_artist_rect(void) {
 }
 
 #if PBL_COLOR
+// A black outline vanishes into the dark mode background, so black and white swap, and the grays
+// that anti-alias between them with them. Black-and-white screens are inverted as a whole instead.
+static void prv_theme_artwork(GBitmap *bitmap) {
+  const GBitmapFormat format = gbitmap_get_format(bitmap);
+  if (!system_theme_is_dark_mode() ||
+      (format != GBitmapFormat1BitPalette && format != GBitmapFormat2BitPalette &&
+       format != GBitmapFormat4BitPalette)) {
+    return;
+  }
+  for (unsigned int i = 0; i < (1U << gbitmap_get_bits_per_pixel(format)); i++) {
+    const GColor color = bitmap->palette[i];
+    if (color.a != 0 && color.r == color.g && color.g == color.b) {
+      bitmap->palette[i] = gcolor_invert(color);
+    }
+  }
+}
+
 // A black track would vanish into the dark mode background
 static GColor prv_progress_track_color(void) {
   return system_theme_is_dark_mode() ? GColorDarkGray : GColorBlack;
@@ -1859,6 +1882,12 @@ static void prv_handle_init(void) {
   gbitmap_init_with_resource(&data->image_pause, RESOURCE_ID_MUSIC_LARGE_PAUSED);
   gbitmap_init_with_resource(&data->image_volume_up, RESOURCE_ID_MUSIC_LARGE_VOLUME_UP);
   gbitmap_init_with_resource(&data->image_volume_down, RESOURCE_ID_MUSIC_LARGE_VOLUME_DOWN);
+#if PBL_COLOR
+  prv_theme_artwork(&data->image_cassette);
+  prv_theme_artwork(&data->image_pause);
+  prv_theme_artwork(&data->image_volume_up);
+  prv_theme_artwork(&data->image_volume_down);
+#endif
 
   pbl_wire_subscribe(&data->music_subscriber);
   prv_push_window(data);
