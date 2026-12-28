@@ -61,6 +61,7 @@ void window_stack_push(WindowStack *window_stack, Window *window, bool animated)
 }
 
 void clock_copy_time_string(char *buffer, uint8_t size) {
+  snprintf(buffer, size, "10:09");
 }
 
 bool window_stack_remove(Window *window, bool animated) {

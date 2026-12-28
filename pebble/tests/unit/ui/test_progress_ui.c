@@ -54,6 +54,7 @@ void launcher_block_popups(bool ignore) {
 
 // Only the status bar asks, which no dialog here shows
 void clock_copy_time_string(char *buffer, uint8_t size) {
+  snprintf(buffer, size, "10:09");
 }
 
 // Setup and Teardown

@@ -44,6 +44,7 @@ bool kino_reel_scale_segmented_set_delay_by_distance(KinoReel *reel, GPoint targ
 }
 
 void clock_copy_time_string(char *buffer, uint8_t size) {
+  snprintf(buffer, size, "10:09");
 }
 
 Window *settings_window_create(SettingsMenuItem category, const SettingsCallbacks *callbacks) {

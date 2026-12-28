@@ -24,8 +24,8 @@ void modal_window_push(Window *window, ModalPriority priority, bool animated) {
 void pbl_bt_pairing_confirm(uint16_t conn_handle, bool is_confirmed) {
 }
 
-// Only the status bar asks, which this window has none of
 void clock_copy_time_string(char *buffer, uint8_t size) {
+  snprintf(buffer, size, "10:09");
 }
 
 // Setup and Teardown

@@ -22,6 +22,7 @@ void modal_window_push(Window *window, ModalPriority priority, bool animated) {
 }
 
 void clock_copy_time_string(char *buffer, uint8_t size) {
+  snprintf(buffer, size, "10:09");
 }
 
 bool launcher_popups_are_blocked(void) {
