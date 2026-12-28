@@ -1179,6 +1179,13 @@ static GRect prv_art_artist_rect(void) {
 #endif
 }
 
+#if PBL_COLOR
+// A black track would vanish into the dark mode background
+static GColor prv_progress_track_color(void) {
+  return system_theme_is_dark_mode() ? GColorDarkGray : GColorBlack;
+}
+#endif
+
 // Draw text with a 1px black outline (8 offset copies) then white on top, so it pops over the art.
 static void prv_draw_outlined_text(GContext *ctx, const char *text, GFont font, GRect box,
                                    GTextOverflowMode overflow, GTextAlignment align) {
@@ -1267,7 +1274,7 @@ static void prv_round_clock_update_proc(Layer *layer, GContext *ctx) {
     prv_draw_outlined_text(ctx, time, font, layer->bounds, GTextOverflowModeTrailingEllipsis,
                            GTextAlignmentCenter);
   } else {
-    graphics_context_set_text_color(ctx, GColorBlack);
+    graphics_context_set_text_color(ctx, system_theme_get_fg_color());
     graphics_draw_text(ctx, time, font, layer->bounds, GTextOverflowModeTrailingEllipsis,
                        GTextAlignmentCenter, nullptr);
   }
@@ -1311,7 +1318,7 @@ static void prv_draw_round_progress(GContext *ctx, const GRect *bounds) {
       !music_is_progress_reporting_supported()) {
     return;
   }
-  graphics_context_set_fill_color(ctx, GColorBlack);
+  graphics_context_set_fill_color(ctx, prv_progress_track_color());
   prv_fill_bezel_arc(ctx, bounds, ART_ROUND_ARC_START_DEG, ART_ROUND_ARC_END_DEG);
   if (data->track_length > 0) {
     const int32_t sweep = ART_ROUND_ARC_END_DEG - ART_ROUND_ARC_START_DEG;
@@ -1330,7 +1337,7 @@ static void prv_draw_round_progress(GContext *ctx, const GRect *bounds) {
     if (data->has_album_art) {
       prv_draw_outlined_text(ctx, times, font, box, GTextOverflowModeFill, GTextAlignmentCenter);
     } else {
-      graphics_context_set_text_color(ctx, GColorBlack);
+      graphics_context_set_text_color(ctx, system_theme_get_fg_color());
       graphics_draw_text(ctx, times, font, box, GTextOverflowModeFill, GTextAlignmentCenter,
                          nullptr);
     }
@@ -1704,7 +1711,7 @@ static void prv_init_ui(Window *window) {
 
   progress_layer_init(&data->track_pos_bar, &track_rect);
   progress_layer_set_background_color(&data->track_pos_bar,
-                                      PBL_IF_COLOR_ELSE(GColorBlack, GColorWhite));
+                                      PBL_IF_COLOR_ELSE(prv_progress_track_color(), GColorWhite));
   progress_layer_set_foreground_color(&data->track_pos_bar,
                                       PBL_IF_COLOR_ELSE(GColorRed, GColorBlack));
   progress_layer_set_corner_radius(&data->track_pos_bar, config->track_corner_radius);

@@ -819,6 +819,20 @@ PBL_TEST(music, bw_dark_mode) {
 #endif
 }
 
+PBL_TEST(music, color_dark_mode) {
+#if PBL_COLOR
+  system_theme_set_dark_mode(true);
+  prv_set_now_playing("Just Like Heaven", "The Cure");
+  s_music_play_state = MusicPlayStatePlaying;
+  s_music_track_pos_ms = 75 * 1000;
+  s_music_track_length_ms = 245 * 1000;
+  s_music_progress_supported = true;
+  prv_launch_app_and_render();
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.gcontext.dest_bitmap, TEST_PBI_FILE));
+  system_theme_set_dark_mode(false);
+#endif
+}
+
 // The inverted area has to move with the action bar
 PBL_TEST(music, bw_dark_mode_left_handed) {
 #if PBL_BW
