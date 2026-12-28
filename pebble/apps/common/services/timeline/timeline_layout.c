@@ -145,6 +145,8 @@ void timeline_layout_init_with_icon_id(TimelineLayout *layout, const LayoutLayer
     .mode_setter = timeline_layout_change_mode,
 #if PBL_COLOR
     .color_getter = timeline_layout_get_colors,
+#else
+    .follows_dark_mode = true,
 #endif
   };
 
@@ -260,6 +262,17 @@ static KinoReel *prv_create_kino_reel_with_timeline_resource(TimelineLayout *tim
   return kino_reel_create_with_resource_system(res_info->res_app_num, res_info->res_id);
 }
 
+// Default card colors follow dark mode, colors the pin chose are left alone
+static bool prv_uses_default_colors(const TimelineLayout *timeline_layout) {
+#if PBL_COLOR
+  AttributeList *attributes = timeline_layout->layout_layer.attributes;
+  return !attribute_find(attributes, AttributeIdBgColor) &&
+         !attribute_find(attributes, AttributeIdPrimaryColor);
+#else
+  return true; // Pins cannot color black and white cards
+#endif
+}
+
 static void prv_init_icon(TimelineLayout *timeline_layout, const GRect *icon_frame,
                           TimelineResourceSize icon_res_size, TimelineResourceId resource,
                           TimelineResourceId fallback_resource, const Uuid *app_id) {
@@ -298,6 +311,9 @@ static void prv_init_icon(TimelineLayout *timeline_layout, const GRect *icon_fra
   kino_layer_set_reel(icon_layer, icon_reel, true);
   if (timeline_layout->layout_layer.mode == LayoutLayerModeCard) {
     kino_layer_set_alignment(icon_layer, timeline_layout->impl->card_icon_align);
+    if (prv_uses_default_colors(timeline_layout)) {
+      kino_layer_set_colors_follow_theme(icon_layer);
+    }
   } else if (PBL_IF_ROUND_ELSE(timeline_layout->layout_layer.mode == LayoutLayerModePeek, false)) {
     kino_layer_set_alignment(icon_layer,
                              timeline_layer_sidebar_is_on_right() ? GAlignLeft : GAlignRight);
@@ -343,6 +359,10 @@ void prv_init_colors(TimelineLayout *timeline_layout) {
                                                       default_colors->primary_color.argb);
   colors->secondary_color = (GColor)attribute_get_uint8(
       layout->attributes, AttributeIdSecondaryColor, default_colors->secondary_color.argb);
+  if (system_theme_is_dark_mode() && prv_uses_default_colors(timeline_layout)) {
+    colors->bg_color = system_theme_dark_shade(colors->bg_color);
+    colors->primary_color = GColorWhite;
+  }
 }
 
 const LayoutColors *timeline_layout_get_colors(const LayoutLayer *layout_ref) {
