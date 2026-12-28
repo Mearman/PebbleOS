@@ -637,3 +637,39 @@ pebble_unit_test(test_option_menu_window
 )
 
 add_subdirectory(recognizer)
+
+pebble_unit_test(test_action_toggle
+  MODULES resources graphics_bitdepth gdraw text_render png text_layer
+  SOURCES
+    pebble/subsys/graphics/draw/gtransform.c
+    pebble/subsys/graphics/text/resources.c
+    pebble/subsys/graphics/ui/layer.c
+    pebble/subsys/graphics/ui/menu_layer_system_cells.c
+    pebble/apps/common/shell/system_theme_style.c
+    subsys/logging/hexdump.c
+    pebble/tests/unit/support/fakes/fake_gbitmap_get_data_row.c
+    pebble/tests/unit/support/fakes/fake_graphics_context.c
+    tests/unit/support/fakes/fake_rtc.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/stubs/stubs_animation.c
+    pebble/tests/unit/support/stubs/stubs_system_theme.c
+    pebble/subsys/graphics/ui/action_bar_layer.c
+    pebble/apps/common/applib/ui/ui_metrics.c
+    pebble/subsys/graphics/animation/interpolate.c
+    pebble/apps/common/ui/action_toggle.c
+    pebble/apps/common/ui/dialogs/actionable_dialog.c
+    pebble/apps/common/ui/dialogs/simple_dialog.c
+    pebble/apps/common/ui/dialogs/dialog.c
+    pebble/apps/common/ui/dialogs/private.c
+    pebble/apps/common/ui/kino/layer.c
+    pebble/apps/common/ui/kino/player.c
+    pebble/apps/common/ui/kino/reel_custom.c
+    pebble/subsys/graphics/ui/window.c
+    pebble/subsys/graphics/ui/status_bar_layer.c
+    pebble/subsys/graphics/ui/menu_text_scroll.c
+    pebble/subsys/graphics/ui/shadows.c
+    pebble/subsys/graphics/ui/content_indicator.c
+  PLATFORMS emery gabbro flint
+  DEFINES USE_DISPLAY_PERIMETER_ON_FONT_LAYOUT=1 CONFIG_ORIENTATION_MANAGER
+  TEST_IMAGES
+)
