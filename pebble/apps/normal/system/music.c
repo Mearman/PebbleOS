@@ -1186,8 +1186,9 @@ static GRect prv_art_artist_rect(void) {
 }
 
 #if PBL_COLOR
-// A black outline vanishes into the dark mode background, so black and white swap, and the grays
-// that anti-alias between them with them. Black-and-white screens are inverted as a whole instead.
+// A black outline vanishes into the dark mode background, so lightness flips and hue stays: black
+// and white swap, full colours hold, and the anti-aliased shades between follow their outline.
+// Black-and-white screens are inverted as a whole instead.
 static void prv_theme_artwork(GBitmap *bitmap) {
   const GBitmapFormat format = gbitmap_get_format(bitmap);
   if (!system_theme_is_dark_mode() ||
@@ -1196,10 +1197,12 @@ static void prv_theme_artwork(GBitmap *bitmap) {
     return;
   }
   for (unsigned int i = 0; i < (1U << gbitmap_get_bits_per_pixel(format)); i++) {
-    const GColor color = bitmap->palette[i];
-    if (color.a != 0 && color.r == color.g && color.g == color.b) {
-      bitmap->palette[i] = gcolor_invert(color);
-    }
+    GColor *const color = &bitmap->palette[i];
+    const int shift = 3 - PBL_MAX(color->r, PBL_MAX(color->g, color->b)) -
+                      PBL_MIN(color->r, PBL_MIN(color->g, color->b));
+    color->r += shift;
+    color->g += shift;
+    color->b += shift;
   }
 }
 
