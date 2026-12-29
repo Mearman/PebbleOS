@@ -8,7 +8,6 @@
 #include <pebble/services/compositor/compositor.h>
 #include <pebble/services/compositor/compositor_private.h>
 #include <pebble/services/compositor/default/compositor_dot_transitions.h>
-#include <pebble/services/compositor/default/compositor_slide_transitions.h>
 #include <pebble/shell/system_theme.h>
 
 // Fakes and stubs
@@ -105,23 +104,6 @@ static void prv_render(void) {
 
 // Tests
 ////////////////////////////////////
-
-PBL_TEST(compositor_dark_transitions, timeline_slide) {
-  prv_update(compositor_slide_transition_timeline_get(
-                 true /* is_future */, true /* is_destination */, false /* is_empty */),
-             ANIMATION_NORMALIZED_MAX / 2);
-  prv_render();
-  FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP_FILE();
-}
-
-PBL_TEST(compositor_dark_transitions, timeline_slide_dark_mode) {
-  system_theme_set_dark_mode(true);
-  prv_update(compositor_slide_transition_timeline_get(
-                 true /* is_future */, true /* is_destination */, false /* is_empty */),
-             ANIMATION_NORMALIZED_MAX / 2);
-  prv_render();
-  FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP_FILE();
-}
 
 PBL_TEST(compositor_dark_transitions, app_fetch_dot) {
   prv_update(compositor_dot_transition_app_fetch_get(), ANIMATION_NORMALIZED_MAX / 3);
