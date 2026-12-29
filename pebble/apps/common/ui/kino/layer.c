@@ -28,7 +28,8 @@ static void prv_theme_pdc_colors(GDrawCommandProcessor *processor, GDrawCommand 
     return;
   }
 
-  // Only black and white swap, so accent colors and grays keep their meaning
+  // Black and white swap and grays keep their meaning. Accent fills darken like other fills do, so
+  // the swapped white detail on them stays readable
   GColor stroke = gdraw_command_get_stroke_color(processed_command);
   if (gcolor_equal(stroke, GColorBlack) || gcolor_equal(stroke, GColorWhite)) {
     gdraw_command_set_stroke_color(processed_command, gcolor_invert(stroke));
@@ -36,6 +37,8 @@ static void prv_theme_pdc_colors(GDrawCommandProcessor *processor, GDrawCommand 
   GColor fill = gdraw_command_get_fill_color(processed_command);
   if (gcolor_equal(fill, GColorBlack) || gcolor_equal(fill, GColorWhite)) {
     gdraw_command_set_fill_color(processed_command, gcolor_invert(fill));
+  } else if (fill.r != fill.g || fill.g != fill.b) {
+    gdraw_command_set_fill_color(processed_command, system_theme_dark_shade(fill));
   }
 }
 
