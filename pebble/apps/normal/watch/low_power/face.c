@@ -67,7 +67,8 @@ static void init(void) {
   s_low_power_data = app_malloc_check(sizeof(*s_low_power_data));
 
   window_init(&s_low_power_data->low_power_window, "Low Power");
-  window_set_background_color_follows_theme(&s_low_power_data->low_power_window, true /* dimmed */);
+  window_set_background_color(&s_low_power_data->low_power_window,
+                              system_theme_dark_shade(GColorLightGray));
   app_window_stack_push(&s_low_power_data->low_power_window, true /* Animated */);
 
 #if PBL_DISPLAY_HEIGHT >= 200
