@@ -1,0 +1,23 @@
+name: Render screens
+
+on:
+  push:
+    branches: [ci/dark-remaining]
+
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    container:
+      image: ghcr.io/coredevices/pebbleos-docker:v23
+    steps:
+      - run: git config --system --add safe.directory "${GITHUB_WORKSPACE}"
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+      - run: pip install -U pip && pip install -r requirements.txt
+      - run: pbl test
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: failed
+          path: build-test/failed
