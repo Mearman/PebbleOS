@@ -13,7 +13,6 @@
 #include "als_screen_compensation.h"
 
 #include <pbl/analytics/analytics.h>
-#include <pbl/cron/cron.h>
 #include <pbl/kernel/mutex.h>
 #include <pbl/kernel/syscall.h>
 #include <pbl/kernel/time.h>
@@ -102,8 +101,9 @@ static bool s_app_rgb_override_valid;
 //! When the refcount returns to zero, the override (if any) is re-applied.
 static uint8_t s_color_preempt_refcount;
 
-static struct pbl_cron_job s_sunrise_job;
-static struct pbl_cron_job s_sunset_job;
+static void prv_retint_callback(struct pbl_work *work);
+static PBL_DELAYED_WORK_DEFINE(s_retint_work, prv_retint_callback);
+static void prv_update_retint_locked(void);
 #endif
 
 //! For temporary disabling backlight (ie: low power mode)
@@ -397,27 +397,60 @@ static bool prv_day_night_schedule_valid(void) {
          sunset < PBL_MIN_PER_DAY && sunrise != sunset;
 }
 
-static bool prv_is_daytime(const struct pbl_tm *now) {
-  const uint16_t minute = now->tm_hour * PBL_MIN_PER_HOUR + now->tm_min;
-  const uint16_t sunrise = backlight_get_sunrise_minute();
-  const uint16_t sunset = backlight_get_sunset_minute();
+//! Minutes either side of a night hours boundary over which the colors blend
+#define COLOR_RAMP_HALF_MINUTES 30
+//! Weight of the day color in a blend that is all day
+#define COLOR_DAY_WEIGHT 256
 
-  if (sunrise < sunset) {
-    return minute >= sunrise && minute < sunset;
-  }
-  return minute >= sunrise || minute < sunset;
-}
-
-//! LED color to drive when no app has set an override: the user's day color,
-//! or the night color while the day/night schedule says so.
-static uint32_t prv_get_system_color(void) {
+//! Weight of the day color now, ramping across each night hours boundary.
+static int prv_day_weight(void) {
   if (!prv_day_night_schedule_valid()) {
-    return backlight_get_default_color();
+    return COLOR_DAY_WEIGHT;
   }
 
   struct pbl_tm now;
   clock_get_time_tm(&now);
-  return prv_is_daytime(&now) ? backlight_get_default_color() : backlight_get_night_color();
+  const int minute = now.tm_hour * PBL_MIN_PER_HOUR + now.tm_min;
+  const int sunrise = backlight_get_sunrise_minute();
+  const int day_length =
+      (backlight_get_sunset_minute() - sunrise + PBL_MIN_PER_DAY) % PBL_MIN_PER_DAY;
+  const int night_length = PBL_MIN_PER_DAY - day_length;
+  const int since_sunrise = (minute - sunrise + PBL_MIN_PER_DAY) % PBL_MIN_PER_DAY;
+  const bool is_day = since_sunrise < day_length;
+
+  // Short periods shorten the ramp, so that both colors are still fully reached
+  const int shorter_length = PBL_MIN(day_length, night_length);
+  const int half_width = PBL_MIN(COLOR_RAMP_HALF_MINUTES, shorter_length / 2);
+  if (half_width == 0) {
+    return is_day ? COLOR_DAY_WEIGHT : 0;
+  }
+
+  // Minutes to the nearest boundary, negative during the night
+  const int into_day = is_day
+                           ? PBL_MIN(since_sunrise, day_length - since_sunrise)
+                           : -PBL_MIN(since_sunrise - day_length, PBL_MIN_PER_DAY - since_sunrise);
+  const int weight = (into_day + half_width) * COLOR_DAY_WEIGHT / (2 * half_width);
+  return PBL_CLAMP(weight, 0, COLOR_DAY_WEIGHT);
+}
+
+static uint32_t prv_blend_color(uint32_t night, uint32_t day, int day_weight) {
+  uint32_t color = 0;
+  for (int shift = 0; shift <= 16; shift += 8) {
+    const int from = (night >> shift) & 0xFF;
+    const int to = (day >> shift) & 0xFF;
+    color |= (uint32_t)(from + (to - from) * day_weight / COLOR_DAY_WEIGHT) << shift;
+  }
+  return color;
+}
+
+//! LED color to drive when no app has set an override: the user's day color, moved towards the
+//! night color around and during the night hours.
+static uint32_t prv_get_system_color(void) {
+  const int day_weight = prv_day_weight();
+  if (day_weight == COLOR_DAY_WEIGHT) {
+    return backlight_get_default_color();
+  }
+  return prv_blend_color(backlight_get_night_color(), backlight_get_default_color(), day_weight);
 }
 
 static int prv_apply_rgb_color(void) {
@@ -435,30 +468,33 @@ static void prv_apply_system_color_locked(void) {
   pbl_mutex_unlock(&s_mutex);
 }
 
-static void prv_day_night_cron_callback(struct pbl_cron_job *job, void *data) {
-  prv_apply_system_color_locked();
-  pbl_cron_job_schedule(job);
+//! Follows the blend while the backlight stays on. Timed and fading periods are too short for the
+//! color to visibly drift.
+static void prv_update_retint_locked(void) {
+  if (s_light_state == LIGHT_STATE_ON && prv_day_night_schedule_valid()) {
+    pbl_delayed_work_reschedule(&pbl_sys_workq_high, &s_retint_work,
+                                PBL_MSEC(PBL_SEC_PER_MIN * 1000));
+  } else {
+    pbl_delayed_work_cancel(&s_retint_work);
+  }
 }
 
-static void prv_schedule_daily_job(struct pbl_cron_job *job, uint16_t minute_of_day) {
-  *job = (struct pbl_cron_job){
-    .cb = prv_day_night_cron_callback,
-    .minute = minute_of_day % PBL_MIN_PER_HOUR,
-    .hour = minute_of_day / PBL_MIN_PER_HOUR,
-    .mday = PBL_CRON_MDAY_ANY,
-    .month = PBL_CRON_MONTH_ANY,
-  };
-  pbl_cron_job_schedule(job);
+static void prv_retint_callback(struct pbl_work *work) {
+  pbl_mutex_lock(&s_mutex, PBL_FOREVER);
+  if (s_light_state == LIGHT_STATE_ON) {
+    prv_apply_rgb_color();
+    prv_update_retint_locked();
+  }
+  pbl_mutex_unlock(&s_mutex);
 }
 
 void light_handle_color_prefs_changed(void) {
-  pbl_cron_job_unschedule(&s_sunrise_job);
-  pbl_cron_job_unschedule(&s_sunset_job);
-  if (prv_day_night_schedule_valid()) {
-    prv_schedule_daily_job(&s_sunrise_job, backlight_get_sunrise_minute());
-    prv_schedule_daily_job(&s_sunset_job, backlight_get_sunset_minute());
+  pbl_mutex_lock(&s_mutex, PBL_FOREVER);
+  if (s_light_state != LIGHT_STATE_OFF) {
+    prv_apply_rgb_color();
   }
-  prv_apply_system_color_locked();
+  prv_update_retint_locked();
+  pbl_mutex_unlock(&s_mutex);
 }
 
 void light_handle_clock_change(void) {
@@ -626,6 +662,10 @@ static void prv_change_state(BacklightState new_state) {
   if (was_on != is_on) {
     pbl_wire_publish(&backlight_chan, (void *)(uintptr_t)is_on);
   }
+
+#ifdef CONFIG_BACKLIGHT_HAS_COLOR
+  prv_update_retint_locked();
+#endif
 }
 
 static bool prv_light_allowed(void) {
@@ -1014,4 +1054,10 @@ PBL_ANALYTICS_COLLECTOR_DEFINE(prv_collect_backlight_stats);
 struct pbl_delayed_work *light_test_get_timer(void) {
   return &s_timer;
 }
+
+#ifdef CONFIG_BACKLIGHT_HAS_COLOR
+struct pbl_delayed_work *light_test_get_retint_work(void) {
+  return &s_retint_work;
+}
+#endif
 #endif

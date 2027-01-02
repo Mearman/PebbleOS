@@ -3,7 +3,6 @@
 
 #include <errno.h>
 
-#include <pbl/cron/cron.h>
 #include <pbl/drivers/als.h>
 #include <pbl/drivers/backlight.h>
 #include <pbl/kernel/assert.h>
@@ -30,6 +29,9 @@ extern const uint8_t LIGHT_FADE_STEPS;
 ///////////////////////////////////////////////////////////
 
 extern struct pbl_delayed_work *light_test_get_timer(void);
+#ifdef CONFIG_BACKLIGHT_HAS_COLOR
+extern struct pbl_delayed_work *light_test_get_retint_work(void);
+#endif
 
 static struct pbl_delayed_work *s_light_timer;
 
@@ -207,10 +209,25 @@ static void prv_set_time_of_day(int hour, int minute) {
   fake_rtc_init(0, hour * PBL_SEC_PER_HOUR + minute * PBL_SEC_PER_MIN);
 }
 
+#ifdef CONFIG_BACKLIGHT_HAS_COLOR
+static void prv_set_schedule_minutes(int sunrise, int sunset) {
+  s_day_night_enabled = true;
+  s_sunrise_minute = sunrise;
+  s_sunset_minute = sunset;
+  light_handle_color_prefs_changed();
+}
+
+static uint32_t prv_color_at(int hour, int minute) {
+  prv_set_time_of_day(hour, minute);
+  light_handle_clock_change();
+  return s_backlight_color;
+}
+#endif
+
 PBL_TEST_SETUP(light) {
   prv_set_time_of_day(12, 0);
-  pbl_cron_init();
   light_init();
+  light_set_system_color();
   light_allow(true);
   s_light_timer = light_test_get_timer();
   backlight_set_intensity(100);
@@ -226,7 +243,6 @@ PBL_TEST_SETUP(light) {
 PBL_TEST_TEARDOWN(light) {
   s_backlight_brightness = 0;
   s_backlight_enabled = true;
-  pbl_cron_deinit();
   fake_work_cleanup();
 }
 
@@ -498,75 +514,99 @@ PBL_TEST(light, day_night_disabled_uses_default_color) {
   prv_set_time_of_day(23, 0);
   light_enable(true);
   pbl_test_assert_eq(s_backlight_color, s_day_color);
-  pbl_test_assert_eq(pbl_cron_get_job_count(), 0);
 }
 
 PBL_TEST(light, day_night_picks_color_from_schedule) {
   prv_set_schedule(true, 6, 18);
-
   light_enable(true);
-  pbl_test_assert_eq(s_backlight_color, s_day_color);
-  light_enable(false);
 
-  prv_set_time_of_day(23, 0);
-  light_enable(true);
-  pbl_test_assert_eq(s_backlight_color, s_night_color);
-  light_enable(false);
+  pbl_test_assert_eq(prv_color_at(12, 0), s_day_color);
+  pbl_test_assert_eq(prv_color_at(23, 0), s_night_color);
+}
 
-  prv_set_time_of_day(5, 59);
-  light_enable(true);
-  pbl_test_assert_eq(s_backlight_color, s_night_color);
-  light_enable(false);
+// Half way between warm white (0xFFBFA2) and red
+#define HALF_BLEND 0xFF5F51
 
-  prv_set_time_of_day(6, 0);
+PBL_TEST(light, day_night_blends_around_night_hours) {
+  prv_set_schedule(true, 6, 18);
   light_enable(true);
-  pbl_test_assert_eq(s_backlight_color, s_day_color);
+
+  pbl_test_assert_eq(prv_color_at(17, 30), s_day_color);
+  pbl_test_assert_eq(prv_color_at(18, 0), HALF_BLEND);
+  pbl_test_assert_eq(prv_color_at(18, 30), s_night_color);
+  pbl_test_assert_eq(prv_color_at(5, 30), s_night_color);
+  pbl_test_assert_eq(prv_color_at(6, 0), HALF_BLEND);
+  pbl_test_assert_eq(prv_color_at(6, 30), s_day_color);
 }
 
 PBL_TEST(light, day_night_schedule_wraps_midnight) {
   prv_set_schedule(true, 22, 4);
-
-  prv_set_time_of_day(2, 0);
   light_enable(true);
-  pbl_test_assert_eq(s_backlight_color, s_day_color);
-  light_enable(false);
 
-  prv_set_time_of_day(12, 0);
+  pbl_test_assert_eq(prv_color_at(2, 0), s_day_color);
+  pbl_test_assert_eq(prv_color_at(12, 0), s_night_color);
+}
+
+PBL_TEST(light, day_night_short_night_still_reaches_both_colors) {
+  prv_set_schedule_minutes(1 * PBL_MIN_PER_HOUR + 40, 1 * PBL_MIN_PER_HOUR);
   light_enable(true);
-  pbl_test_assert_eq(s_backlight_color, s_night_color);
+
+  pbl_test_assert_eq(prv_color_at(1, 0), HALF_BLEND);
+  pbl_test_assert_eq(prv_color_at(1, 20), s_night_color);
+  pbl_test_assert_eq(prv_color_at(1, 40), HALF_BLEND);
+  pbl_test_assert_eq(prv_color_at(2, 0), s_day_color);
+}
+
+PBL_TEST(light, day_night_short_day_still_reaches_both_colors) {
+  prv_set_schedule_minutes(1 * PBL_MIN_PER_HOUR, 1 * PBL_MIN_PER_HOUR + 40);
+  light_enable(true);
+
+  pbl_test_assert_eq(prv_color_at(1, 0), HALF_BLEND);
+  pbl_test_assert_eq(prv_color_at(1, 20), s_day_color);
+  pbl_test_assert_eq(prv_color_at(2, 0), s_night_color);
+}
+
+PBL_TEST(light, day_night_one_minute_periods_switch_at_once) {
+  prv_set_schedule_minutes(1 * PBL_MIN_PER_HOUR, 1 * PBL_MIN_PER_HOUR + 1);
+  light_enable(true);
+  pbl_test_assert_eq(prv_color_at(1, 0), s_day_color);
+  pbl_test_assert_eq(prv_color_at(1, 1), s_night_color);
+
+  prv_set_schedule_minutes(1 * PBL_MIN_PER_HOUR + 1, 1 * PBL_MIN_PER_HOUR);
+  pbl_test_assert_eq(prv_color_at(1, 0), s_night_color);
+  pbl_test_assert_eq(prv_color_at(1, 1), s_day_color);
 }
 
 PBL_TEST(light, day_night_equal_times_disable_schedule) {
   prv_set_schedule(true, 6, 6);
-
-  prv_set_time_of_day(23, 0);
   light_enable(true);
-  pbl_test_assert_eq(s_backlight_color, s_day_color);
-  pbl_test_assert_eq(pbl_cron_get_job_count(), 0);
+
+  pbl_test_assert_eq(prv_color_at(23, 0), s_day_color);
+  pbl_test_assert(!fake_work_is_scheduled(light_test_get_retint_work()));
 }
 
-PBL_TEST(light, day_night_schedules_cron_jobs) {
-  prv_set_schedule(true, 6, 18);
-  pbl_test_assert_eq(pbl_cron_get_job_count(), 2);
-
-  prv_set_schedule(false, 6, 18);
-  pbl_test_assert_eq(pbl_cron_get_job_count(), 0);
-}
-
-PBL_TEST(light, day_night_cron_retints_lit_backlight) {
+PBL_TEST(light, day_night_follows_the_blend_while_lit) {
   prv_set_schedule(true, 6, 18);
   light_enable(true);
-  pbl_test_assert_eq(s_backlight_color, s_day_color);
+  pbl_test_assert(fake_work_is_scheduled(light_test_get_retint_work()));
 
   prv_set_time_of_day(18, 0);
-  pbl_cron_wakeup();
-  pbl_test_assert_eq(s_backlight_color, s_night_color);
-  pbl_test_assert_eq(pbl_cron_get_job_count(), 2);
+  fake_work_fire(light_test_get_retint_work());
+  pbl_test_assert_eq(s_backlight_color, HALF_BLEND);
+  pbl_test_assert(fake_work_is_scheduled(light_test_get_retint_work()));
 
-  fake_rtc_init(0, PBL_SEC_PER_DAY + 6 * PBL_SEC_PER_HOUR);
-  pbl_cron_wakeup();
-  pbl_test_assert_eq(s_backlight_color, s_day_color);
-  pbl_test_assert_eq(pbl_cron_get_job_count(), 2);
+  light_enable(false);
+  pbl_test_assert(!fake_work_is_scheduled(light_test_get_retint_work()));
+}
+
+PBL_TEST(light, day_night_leaves_app_color_alone) {
+  prv_set_schedule(true, 6, 18);
+  light_enable(true);
+  light_set_color_rgb888(BACKLIGHT_COLOR_BLUE);
+
+  pbl_test_assert_eq(prv_color_at(23, 0), BACKLIGHT_COLOR_BLUE);
+  light_set_system_color();
+  pbl_test_assert_eq(s_backlight_color, s_night_color);
 }
 
 PBL_TEST(light, day_night_clock_change_retints_lit_backlight) {
